@@ -1,0 +1,19 @@
+{
+  "name": "blockchain-wednesdays",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "slidev"
+  },
+  "devDependencies": {
+    "@slidev/cli": "52.19.2"
+  }
+}

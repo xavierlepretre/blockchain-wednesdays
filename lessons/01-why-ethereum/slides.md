@@ -1,6 +1,6 @@
 ---
 theme: default
-title: "Lesson 1 — Why Ethereum, and the mental model"
+title: "Lesson 1 — What is Ethereum, and the mental model"
 info: |
   In-person Ethereum & Solidity course.
   Lesson 1: the conceptual foundation + your first wallet.
@@ -9,7 +9,7 @@ transition: slide-left
 mdc: true
 ---
 
-# Why Ethereum?
+# What is Ethereum?
 
 ### And the mental model you already half-know
 
@@ -17,7 +17,7 @@ Lesson 1 · Ethereum & Solidity for developers
 
 ---
 
-## You already know most of this
+## You already know most of these terms
 
 A blockchain is a **replicated state machine**.
 
@@ -43,25 +43,53 @@ Both have an address and a balance.
 ## A transaction is a state-transition request
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart LR
-  U[User / EOA] -- signs tx --> TX[Transaction]
-  TX --> M[Mempool]
-  M --> V[Validator]
-  V -- executes on EVM --> S[(World State)]
-  S --> B[Block] --> C[(Chain, replicated)]
+  U[User / EOA] <-- signs tx --> TX[Transaction]
+  U --> STX[Signed Transaction]
+  STX -- sends into --> M[(Mempool)]
+  M -- broadcast to --> V[Validators]
+
+  V2[Selected Validator] <-- executes on EVM --> VM[EVM]
+  V2[Selected Validator] -- saves outcome in --> S[(World State)]
+  S -- included in --> B[Block]
+  B -- broadcast to --> C[(Chain, replicated)]
 ```
 
 Signed by your key → executed by everyone → agreed result becomes the new state.
 
+Mempool is the waiting room for signed transactions not yet in a block.
+
 ---
 
-## The EVM is a shared computer
+## The EVM, a state transition machine
 
 - **Deterministic** — same input, same result on every node.
 - So: no randomness, no wall-clock, no network calls inside a contract.
-- Every operation has a **price** (gas), paid in ETH.
+- Every operation is metered, i.e. it has a **price** (gas), paid in fractions of ETH.
 
 Gas prevents infinite loops *and* prices a shared, scarce resource.
+
+Implementation details:
+
+- Loads up code.
+- Uses a stack. Each slot is 32-bytes long.
+- Accesses memory by byte offset. Each slot is 1-byte long.
+- Accesses logical storage by address. Each slot is 32-bytes long.
+
+---
+
+### A shared computer
+
+- **One machine, many operators** — every node runs the *same* EVM over the *same* transactions and lands on the *same* state. Thousands of computers, one logical machine.
+- **Shared state is the hard disk** — contract storage is a global, persistent memory that any transaction can read or write to. Your program's data outlives your session and is visible to everyone.
+- **Anyone can submit a job** — a signed transaction is a program invocation. No login, no server to provision; you just pay gas.
+- **No owner, no off switch** — no single operator can pause it, censor you, or change your data. Agreement replaces administration.
+
+The catch: because *everyone* re-runs *your* code, compute is scarce and metered. That's why gas exists.
 
 ---
 
