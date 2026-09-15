@@ -1,0 +1,83 @@
+import { formatEther, parseEther } from "viem";
+import { publicClient, getWalletClient } from "./clients";
+import { escrowAbi, ESCROW_ADDRESS } from "./escrowAbi";
+
+// --- Grab UI elements --------------------------------------------------------
+const connectBtn = document.querySelector<HTMLButtonElement>("#connect")!;
+const pledgeBtn = document.querySelector<HTMLButtonElement>("#pledge")!;
+const amountInput = document.querySelector<HTMLInputElement>("#amount")!;
+const accountEl = document.querySelector<HTMLSpanElement>("#account")!;
+const goalEl = document.querySelector<HTMLSpanElement>("#goal")!;
+const totalEl = document.querySelector<HTMLSpanElement>("#total")!;
+const statusEl = document.querySelector<HTMLParagraphElement>("#status")!;
+
+let account: `0x${string}` | undefined;
+
+// --- READ: view calls via the public client (free, no wallet) ----------------
+async function refreshState() {
+  const [goal, total] = await Promise.all([
+    publicClient.readContract({
+      address: ESCROW_ADDRESS,
+      abi: escrowAbi,
+      functionName: "goal",
+    }),
+    publicClient.readContract({
+      address: ESCROW_ADDRESS,
+      abi: escrowAbi,
+      functionName: "totalPledged",
+    }),
+  ]);
+  goalEl.textContent = `${formatEther(goal)} ETH`;
+  totalEl.textContent = `${formatEther(total)} ETH`;
+}
+
+// --- CONNECT: ask the wallet for accounts ------------------------------------
+async function connect() {
+  const wallet = getWalletClient();
+  const [addr] = await wallet.requestAddresses();
+  account = addr;
+  accountEl.textContent = addr;
+  pledgeBtn.disabled = false;
+}
+
+// --- WRITE: send a transaction through the wallet client ---------------------
+async function pledge() {
+  if (!account) return;
+  const wallet = getWalletClient();
+
+  try {
+    statusEl.textContent = "Confirm in your wallet...";
+    const hash = await wallet.writeContract({
+      account,
+      address: ESCROW_ADDRESS,
+      abi: escrowAbi,
+      functionName: "pledge",
+      value: parseEther(amountInput.value || "0"),
+    });
+
+    statusEl.textContent = `Sent ${hash}. Waiting for confirmation...`;
+    await publicClient.waitForTransactionReceipt({ hash });
+    statusEl.textContent = "Pledge confirmed!";
+    await refreshState();
+  } catch (err) {
+    statusEl.textContent = `Error: ${(err as Error).message}`;
+  }
+}
+
+// --- LISTEN: react to on-chain events (the payoff of Lesson 4's `indexed`) ---
+publicClient.watchContractEvent({
+  address: ESCROW_ADDRESS,
+  abi: escrowAbi,
+  eventName: "Pledged",
+  onLogs: (logs) => {
+    for (const log of logs) {
+      const { backer, amount } = log.args;
+      statusEl.textContent = `New pledge: ${backer} → ${formatEther(amount!)} ETH`;
+    }
+    refreshState();
+  },
+});
+
+connectBtn.addEventListener("click", connect);
+pledgeBtn.addEventListener("click", pledge);
+refreshState();
