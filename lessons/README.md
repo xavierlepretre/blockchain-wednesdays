@@ -2,7 +2,8 @@
 
 A 10-lesson, in-person course that takes TypeScript-fluent developers with no
 blockchain experience to the point where **everyone can ship a dApp**, and the
-strongest attendees gain broad literacy across the whole stack.
+strongest attendees gain broad literacy across the whole stack. An optional
+**bonus lesson 11** opens the EVM's black box for the curious.
 
 ## Format
 
@@ -38,7 +39,7 @@ working, demoable increment with no orphaned code.
 
 | #  | Lesson | Tool focus | Practice |
 | -- | ------ | ---------- | -------- |
-| 1  | [Why Ethereum, and the mental model](./01-why-ethereum/) | MetaMask | Wallet + testnet ETH |
+| 1  | [What is Ethereum, and the mental model](./01-why-ethereum/) | MetaMask | Wallet + testnet ETH |
 | 2  | [Your first smart contract in Remix](./02-first-contract-remix/) | Remix | Deploy to Sepolia |
 | 3  | [Going local with Foundry](./03-foundry-local/) | forge / cast / anvil | Local deploy |
 | 4  | [Solidity deep dive](./04-solidity-deep-dive/) | Solidity | Extend the contract |
@@ -48,6 +49,7 @@ working, demoable increment with no orphaned code.
 | 8  | [Deployment and scripting](./08-deployment-scripting/) | forge script / cast | Deploy + verify on Sepolia |
 | 9  | [Minimal dApp front-end](./09-dapp-frontend/) | Vite + viem | Ship a dApp |
 | 10 | [Capstone, ecosystem & what's next](./10-capstone-ecosystem/) | — | Demo capstone |
+| 11 | [EVM assembly & opcodes](./11-evm-assembly/) *(bonus)* | forge inspect / cast | Disassemble a contract |
 
 ## Before you start
 
