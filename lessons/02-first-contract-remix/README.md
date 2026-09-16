@@ -1,13 +1,12 @@
 # Lesson 2 — Your first smart contract in Remix
 
 **Duration:** ~60 min · **Mode:** live-along in the browser
+
 **Practice:** everyone deploys a contract to the Remix VM and to Sepolia.
 
 ## Objective
 
-Write, compile, deploy, and interact with a minimal Solidity contract entirely
-in the browser — no local setup. Introduce Solidity's essentials with the
-concept-first framing, and make the read-vs-write / gas distinction concrete.
+Write, compile, deploy, and interact with a minimal Solidity contract entirely in the browser — no local setup. Introduce Solidity's essentials with the concept-first framing, and make the read-vs-write / gas distinction concrete.
 
 ## Learning outcomes
 
@@ -20,9 +19,7 @@ Attendees can:
 
 ## Concept-before-tool
 
-**Remix** is the tool. Introduce it as "an IDE, compiler, and deployer in one
-browser tab" and show the three panels (editor, compiler, deploy) before typing
-code. The concept it makes visible: the *compile → deploy → interact* loop.
+**Remix** is the tool. Introduce it as "an IDE, compiler, and deployer in one browser tab" and show the three panels (editor, compiler, deploy) before typing code. The concept it makes visible: the *compile → deploy → interact* loop.
 
 ## Timing
 
@@ -38,22 +35,16 @@ code. The concept it makes visible: the *compile → deploy → interact* loop.
 
 ## Talking points
 
-- **Pragma & license.** `// SPDX-License-Identifier` and `pragma solidity` — why
-  the compiler nags. Pin the version.
-- **State lives on-chain.** `number` is not a variable in RAM; it's a storage
-  slot replicated across the network. That's why changing it costs gas.
+- **Pragma & license.** `// SPDX-License-Identifier` and `pragma solidity` — why   the compiler nags. Pin the version.
+- **State lives on-chain.** `number` is not a variable in RAM; it's a storage slot replicated across the network. That's why changing it costs gas.
 - **`public` generates a getter.** No boilerplate accessor needed.
 - **`view` promises no state change** → can be called for free (no transaction).
-- **Deploy = send the bytecode as a transaction.** The returned address is where
-  the contract now lives.
-- **Same code, two environments.** The Remix VM is a throwaway local sandbox;
-  Sepolia is a real, shared, persistent testnet. The workflow is identical —
-  that's the point.
+- **Deploy = send the bytecode as a transaction.** The returned address is where the contract now lives.
+- **Same code, two environments.** The Remix VM is a throwaway local sandbox; Sepolia is a real, shared, persistent testnet. The workflow is identical — that's the point.
 
 ## The contract
 
-See [`code/starter/Counter.sol`](./code/starter/Counter.sol) (fill-in) and
-[`code/solution/Counter.sol`](./code/solution/Counter.sol).
+See [`code/starter/Counter.sol`](./code/starter/Counter.sol) (fill-in) and [`code/solution/Counter.sol`](./code/solution/Counter.sol).
 
 ## Hands-on
 
@@ -65,9 +56,7 @@ See [`code/starter/Counter.sol`](./code/starter/Counter.sol) (fill-in) and
 
 ## Take-home
 
-Add a `decrement()` function that reverts if `number` is already 0 (use
-`require`). Redeploy to Sepolia and share the contract address. We'll discuss
-`require` and reverts next lesson.
+Add a `decrement()` function that reverts if `number` is already 0 (use `require`). Redeploy to Sepolia and share the contract address. We'll discuss `require` and reverts next lesson.
 
 ## Common pitfalls
 
@@ -77,5 +66,4 @@ Add a `decrement()` function that reverts if `number` is already 0 (use
 
 ## Success check
 
-A contract deployed on Sepolia whose `number` each attendee can read and change
-from Remix.
+A contract deployed on Sepolia whose `number` each attendee can read and change from Remix.

@@ -21,7 +21,7 @@ strongest attendees gain broad literacy across the whole stack. An optional
 
 | Layer            | Choice                                        |
 | ---------------- | --------------------------------------------- |
-| First contracts  | [Remix](https://remix.ethereum.org/) (browser, no setup) |
+| First contracts  | [Remix](https://app.remix.live/) (browser, no setup) |
 | Contract dev     | [Foundry](https://book.getfoundry.sh/) — `forge`, `cast`, `anvil` |
 | Testing          | `forge test` (Solidity-native) + cheatcodes   |
 | Libraries        | [OpenZeppelin](https://www.openzeppelin.com/contracts) |
