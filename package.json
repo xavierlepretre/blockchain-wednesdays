@@ -25,6 +25,7 @@
     "dev:lesson11": "slidev ./lessons/11-evm-assembly/slides.md"
   },
   "devDependencies": {
+    "@shikijs/magic-move": "4.4.3",
     "@slidev/cli": "52.19.2",
     "@slidev/theme-default": "0.25.0"
   }
