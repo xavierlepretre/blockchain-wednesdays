@@ -22,27 +22,27 @@ A 10-lesson, in-person course (plus one bonus) that takes TypeScript-fluent deve
 
 ## Before you start
 
-Complete [`PREREQS.md`](./PREREQS.md) **before Lesson 3**: a fresh MetaMask wallet (Lesson 1), then Node.js v20+ and Foundry for the local lessons. A GitHub Codespaces fallback exists for anyone whose local setup fails.
+Complete [`PREREQS.md`](./PREREQS.md) **before Lesson 4**: a fresh MetaMask wallet (Lesson 2), then Node.js v20+ and Foundry for the local lessons. A GitHub Codespaces fallback exists for anyone whose local setup fails.
 
 ## Course map at a glance
 
 | #  | Lesson | Tool focus | Practice / deliverable |
 | -- | ------ | ---------- | ---------------------- |
-| 1  | [Why Ethereum, and the mental model](./01-why-ethereum/) | MetaMask | Funded Sepolia wallet |
-| 2  | [Your first smart contract in Remix](./02-first-contract-remix/) | Remix | `Counter` deployed to Sepolia |
-| 3  | [Going local with Foundry](./03-foundry-local/) | forge / cast / anvil | `Counter` on local anvil |
-| 4  | [Solidity deep dive](./04-solidity-deep-dive/) | Solidity | The `Escrow` running example |
-| 5  | [Testing with Foundry](./05-testing-foundry/) | forge test | Green test suite + gas report |
-| 6  | [Security](./06-security/) | forge + OpenZeppelin | Exploit & patch re-entrancy |
-| 7  | [Token standards (ERC-20 / ERC-721)](./07-token-standards/) | OpenZeppelin | Deploy a standard token |
-| 8  | [Deployment and scripting](./08-deployment-scripting/) | forge script / cast | Verified contract on Sepolia |
-| 9  | [Minimal dApp front-end](./09-dapp-frontend/) | Vite + viem | A shipped dApp |
-| 10 | [Capstone, ecosystem & what's next](./10-capstone-ecosystem/) | — | End-to-end capstone demo |
-| 11 | [EVM assembly & opcodes](./11-evm-assembly/) *(bonus)* | forge inspect / cast | Read a disassembly |
+| 2  | [Why Ethereum, and the mental model](./02-why-ethereum/) | MetaMask | Funded Sepolia wallet |
+| 3  | [Your first smart contract in Remix](./03-first-contract-remix/) | Remix | `Counter` deployed to Sepolia |
+| 4  | [Going local with Foundry](./04-foundry-local/) | forge / cast / anvil | `Counter` on local anvil |
+| 5  | [Solidity deep dive](./05-solidity-deep-dive/) | Solidity | The `Escrow` running example |
+| 6  | [Testing with Foundry](./06-testing-foundry/) | forge test | Green test suite + gas report |
+| 7  | [Security](./07-security/) | forge + OpenZeppelin | Exploit & patch re-entrancy |
+| 8  | [Token standards (ERC-20 / ERC-721)](./08-token-standards/) | OpenZeppelin | Deploy a standard token |
+| 9  | [Deployment and scripting](./09-deployment-scripting/) | forge script / cast | Verified contract on Sepolia |
+| 10 | [Minimal dApp front-end](./10-dapp-frontend/) | Vite + viem | A shipped dApp |
+| 11 | [Capstone, ecosystem & what's next](./11-capstone-ecosystem/) | — | End-to-end capstone demo |
+| 12 | [EVM assembly & opcodes](./12-evm-assembly/) *(bonus)* | forge inspect / cast | Read a disassembly |
 
 ---
 
-## Lesson 1 — What is Ethereum, and the mental model
+## Lesson 2 — What is Ethereum, and the mental model
 
 **Tool focus:** MetaMask · **Mode:** theory-forward + one hands-on moment
 
@@ -54,7 +54,7 @@ Give developers the conceptual foundation *before* any tooling: a blockchain as 
 
 **Take-home:** send test ETH to a neighbor, find the tx, and answer *"what did you actually pay for?"*
 
-## Lesson 2 — Your first smart contract in Remix
+## Lesson 3 — Your first smart contract in Remix
 
 **Tool focus:** Remix · **Mode:** live-along in the browser
 
@@ -66,11 +66,11 @@ Write, compile, deploy, and interact with a minimal contract entirely in the bro
 
 **Take-home:** add a `decrement()` that reverts at 0 with `require`; redeploy.
 
-## Lesson 3 — Going local with Foundry
+## Lesson 4 — Going local with Foundry
 
 **Tool focus:** `forge` / `cast` / `anvil` · **Mode:** live-along (setup gate)
 
-Leave the browser. Introduce the local toolchain conceptually, set up Foundry, and reproduce Lesson 2 locally.
+Leave the browser. Introduce the local toolchain conceptually, set up Foundry, and reproduce Lesson 3 locally.
 
 **Outcomes** — explain what `forge`, `cast`, and `anvil` each do; scaffold with `forge init` and understand the layout; build with `forge build` and run a local chain; deploy to anvil and call via `cast`.
 
@@ -80,7 +80,7 @@ Leave the browser. Introduce the local toolchain conceptually, set up Foundry, a
 
 > ⚠️ **Setup gate:** requires `PREREQS.md`. Open the room 15 min early for troubleshooting; Codespaces fallback for broken installs.
 
-## Lesson 4 — Solidity deep dive
+## Lesson 5 — Solidity deep dive
 
 **Tool focus:** Solidity (the language) · **Mode:** live-along, local Foundry
 
@@ -92,7 +92,7 @@ Move beyond toy contracts and start the **running example**. Introduce mappings,
 
 **Take-home:** add an owner-only `setGoalReachedMessage(string)` — tested next lesson.
 
-## Lesson 5 — Testing with Foundry
+## Lesson 6 — Testing with Foundry
 
 **Tool focus:** `forge test` · **Mode:** live-along, local Foundry
 
@@ -104,7 +104,7 @@ Establish test-driven habits with Solidity-native `forge test`. In an immutable,
 
 **Take-home:** reach full coverage of your `Escrow` (including `setGoalReachedMessage`) with at least one test that fails if the `goal` check is removed.
 
-## Lesson 6 — Security *(the priority lesson)*
+## Lesson 7 — Security *(the priority lesson)*
 
 **Tool focus:** forge + OpenZeppelin · **Mode:** live exploit + fix
 
@@ -116,7 +116,7 @@ Make the danger visceral: run a **working re-entrancy exploit** that drains a co
 
 **Take-home:** the **honeypot challenge** — find the trap by reading external calls and prove it with a test, without losing test funds.
 
-## Lesson 7 — Token standards (ERC-20 / ERC-721)
+## Lesson 8 — Token standards (ERC-20 / ERC-721)
 
 **Tool focus:** OpenZeppelin · **Mode:** live-along, local Foundry
 
@@ -128,17 +128,17 @@ Understand what a token *standard* is and why standards make Ethereum composable
 
 **Take-home:** deploy `CampaignToken` to Sepolia and import to MetaMask. Stretch: deploy `BackerBadge` (NFT) and view it.
 
-## Lesson 8 — Deployment and scripting
+## Lesson 9 — Deployment and scripting
 
 **Tool focus:** `forge script` / `cast` · **Mode:** live-along, local → Sepolia
 
-Go from a local chain to a public one, the right way: repeatable deploy scripts, safe key management, constructor args, source verification, and live interaction. Produces the address Lesson 9 targets.
+Go from a local chain to a public one, the right way: repeatable deploy scripts, safe key management, constructor args, source verification, and live interaction. Produces the address Lesson 10 targets.
 
 **Outcomes** — write a `forge script` deploy that reads env config; manage keys safely (encrypted keystore, `.env` in `.gitignore`, test wallet); deploy with `--broadcast` and verify with `--verify`; read/write a live contract via `cast`.
 
-**Practice / take-home:** deploy your `Escrow` (or `CampaignToken`) to Sepolia, verify it, read state via `cast`, and **bring the verified address to Lesson 9.**
+**Practice / take-home:** deploy your `Escrow` (or `CampaignToken`) to Sepolia, verify it, read state via `cast`, and **bring the verified address to Lesson 10.**
 
-## Lesson 9 — Minimal dApp front-end
+## Lesson 10 — Minimal dApp front-end
 
 **Tool focus:** Vite + viem · **Mode:** live-along, TypeScript
 
@@ -150,7 +150,7 @@ The headline outcome: **everyone ships a dApp.** Build a minimal Vite + viem SPA
 
 **Take-home:** show "your pledge" via the `pledges(address)` getter. Stretch: a live feed of recent `Pledged` events.
 
-## Lesson 10 — Capstone, ecosystem & what's next
+## Lesson 11 — Capstone, ecosystem & what's next
 
 **Tool focus:** — · **Mode:** guided capstone + tour
 
@@ -160,7 +160,7 @@ Consolidate everything into a small **capstone** each attendee can demo, then gi
 
 **Practice:** finalize the capstone (contract + tests + verified Sepolia deploy + viem front-end) and, if time allows, give a 60–90 second demo.
 
-## Lesson 11 — EVM assembly & opcodes *(bonus)*
+## Lesson 12 — EVM assembly & opcodes *(bonus)*
 
 **Tool focus:** `forge inspect` / `cast` · **Mode:** demo + live disassembly
 

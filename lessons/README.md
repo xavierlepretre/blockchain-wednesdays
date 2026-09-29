@@ -3,7 +3,7 @@
 A 10-lesson, in-person course that takes TypeScript-fluent developers with no
 blockchain experience to the point where **everyone can ship a dApp**, and the
 strongest attendees gain broad literacy across the whole stack. An optional
-**bonus lesson 11** opens the EVM's black box for the curious.
+**bonus lesson 12** opens the EVM's black box for the curious.
 
 ## Format
 
@@ -39,22 +39,22 @@ working, demoable increment with no orphaned code.
 
 | #  | Lesson | Tool focus | Practice |
 | -- | ------ | ---------- | -------- |
-| 1  | [What is Ethereum, and the mental model](./01-why-ethereum/) | MetaMask | Wallet + testnet ETH |
-| 2  | [Your first smart contract in Remix](./02-first-contract-remix/) | Remix | Deploy to Sepolia |
-| 3  | [Going local with Foundry](./03-foundry-local/) | forge / cast / anvil | Local deploy |
-| 4  | [Solidity deep dive](./04-solidity-deep-dive/) | Solidity | Extend the contract |
-| 5  | [Testing with Foundry](./05-testing-foundry/) | forge test | Write a test suite |
-| 6  | [Security](./06-security/) | forge + OpenZeppelin | Exploit & patch |
-| 7  | [Token standards (ERC-20 / ERC-721)](./07-token-standards/) | OpenZeppelin | Deploy a token |
-| 8  | [Deployment and scripting](./08-deployment-scripting/) | forge script / cast | Deploy + verify on Sepolia |
-| 9  | [Minimal dApp front-end](./09-dapp-frontend/) | Vite + viem | Ship a dApp |
-| 10 | [Capstone, ecosystem & what's next](./10-capstone-ecosystem/) | — | Demo capstone |
-| 11 | [EVM assembly & opcodes](./11-evm-assembly/) *(bonus)* | forge inspect / cast | Disassemble a contract |
+| 2  | [What is Ethereum, and the mental model](./02-why-ethereum/) | MetaMask | Wallet + testnet ETH |
+| 3  | [Your first smart contract in Remix](./03-first-contract-remix/) | Remix | Deploy to Sepolia |
+| 4  | [Going local with Foundry](./04-foundry-local/) | forge / cast / anvil | Local deploy |
+| 5  | [Solidity deep dive](./05-solidity-deep-dive/) | Solidity | Extend the contract |
+| 6  | [Testing with Foundry](./06-testing-foundry/) | forge test | Write a test suite |
+| 7  | [Security](./07-security/) | forge + OpenZeppelin | Exploit & patch |
+| 8  | [Token standards (ERC-20 / ERC-721)](./08-token-standards/) | OpenZeppelin | Deploy a token |
+| 9  | [Deployment and scripting](./09-deployment-scripting/) | forge script / cast | Deploy + verify on Sepolia |
+| 10 | [Minimal dApp front-end](./10-dapp-frontend/) | Vite + viem | Ship a dApp |
+| 11 | [Capstone, ecosystem & what's next](./11-capstone-ecosystem/) | — | Demo capstone |
+| 12 | [EVM assembly & opcodes](./12-evm-assembly/) *(bonus)* | forge inspect / cast | Disassemble a contract |
 
 ## Before you start
 
-All attendees must complete [`PREREQS.md`](./PREREQS.md) **before Lesson 3**
-(wallet from Lesson 1, Foundry + Node.js for the local lessons).
+All attendees must complete [`PREREQS.md`](./PREREQS.md) **before Lesson 4**
+(wallet from Lesson 2, Foundry + Node.js for the local lessons).
 
 ## Per-lesson layout
 

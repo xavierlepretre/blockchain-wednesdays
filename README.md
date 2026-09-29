@@ -14,7 +14,7 @@ and [viem](https://viem.sh/).
 | Path | Contents |
 | ---- | -------- |
 | [`lessons/`](./lessons/) | The course itself — 10 lessons, prerequisites, and the instructor guide. Start at [`lessons/README.md`](./lessons/README.md). |
-| [`lessons/PREREQS.md`](./lessons/PREREQS.md) | Setup every attendee completes before Lesson 3 (wallet, Node.js, Foundry). |
+| [`lessons/PREREQS.md`](./lessons/PREREQS.md) | Setup every attendee completes before Lesson 4 (wallet, Node.js, Foundry). |
 | `full-online-course/` | Git submodule: the original long-form course this material is adapted from. |
 
 Each lesson folder contains an instructor `README.md`, a Slidev `slides.md`
@@ -36,7 +36,7 @@ npm run dev
 To present a specific lesson, run Slidev from that lesson's folder:
 
 ```bash
-npx slidev slides.md   # from e.g. lessons/01-why-ethereum/
+npx slidev slides.md   # from e.g. lessons/02-why-ethereum/
 ```
 
 ## Troubleshooting

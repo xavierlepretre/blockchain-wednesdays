@@ -12,17 +12,17 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "slidev",
-    "dev:lesson01": "slidev ./lessons/01-why-ethereum/slides.md",
-    "dev:lesson02": "slidev ./lessons/02-first-contract-remix/slides.md",
-    "dev:lesson03": "slidev ./lessons/03-foundry-local/slides.md",
-    "dev:lesson04": "slidev ./lessons/04-solidity-deep-dive/slides.md",
-    "dev:lesson05": "slidev ./lessons/05-testing-foundry/slides.md",
-    "dev:lesson06": "slidev ./lessons/06-security/slides.md",
-    "dev:lesson07": "slidev ./lessons/07-token-standards/slides.md",
-    "dev:lesson08": "slidev ./lessons/08-deployment-scripting/slides.md",
-    "dev:lesson09": "slidev ./lessons/09-dapp-frontend/slides.md",
-    "dev:lesson10": "slidev ./lessons/10-capstone-ecosystem/slides.md",
-    "dev:lesson11": "slidev ./lessons/11-evm-assembly/slides.md"
+    "dev:lesson02": "slidev ./lessons/02-why-ethereum/slides.md",
+    "dev:lesson03": "slidev ./lessons/03-first-contract-remix/slides.md",
+    "dev:lesson04": "slidev ./lessons/04-foundry-local/slides.md",
+    "dev:lesson05": "slidev ./lessons/05-solidity-deep-dive/slides.md",
+    "dev:lesson06": "slidev ./lessons/06-testing-foundry/slides.md",
+    "dev:lesson07": "slidev ./lessons/07-security/slides.md",
+    "dev:lesson08": "slidev ./lessons/08-token-standards/slides.md",
+    "dev:lesson09": "slidev ./lessons/09-deployment-scripting/slides.md",
+    "dev:lesson10": "slidev ./lessons/10-dapp-frontend/slides.md",
+    "dev:lesson11": "slidev ./lessons/11-capstone-ecosystem/slides.md",
+    "dev:lesson12": "slidev ./lessons/12-evm-assembly/slides.md"
   },
   "devDependencies": {
     "@shikijs/magic-move": "4.4.3",
