@@ -31,6 +31,8 @@ Remix was great for the first taste. Real projects need:
 
 ## Three tools, as concepts first
 
+What is Forge:
+
 - **`anvil`** — a local Ethereum node. *Your own disposable chain. Fast, free, resets on stop.*
 - **`forge`** — build & test. *Compiler + test runner + deployer.*
 - **`cast`** — the CLI to talk to any chain. *curl for Ethereum.*
@@ -38,6 +40,8 @@ Remix was great for the first taste. Real projects need:
 ---
 
 ## Project layout
+
+Typically:
 
 ```text
 counter-project/
@@ -48,6 +52,8 @@ counter-project/
 ├── out/            # build artifacts: ABI + bytecode
 └── foundry.toml    # config
 ```
+
+Forge commands know how to look into `out` when you do queries.
 
 ---
 
@@ -137,13 +143,8 @@ Transaction hash: 0x7d991e415f0ba3edf539553f09bc39398fc0401d9f0ec1655641f9c68379
 forge create src/Counter.sol:Counter \
   --rpc-url http://127.0.0.1:8545 \
   --private-key $senderPriK --broadcast
-
-Deployer: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
-Deployed to: 0x5FbDB2315678afecb367f032d93F642f64180aa3
-Transaction hash: 0x7d991e415f0ba3edf539553f09bc39398fc0401d9f0ec1655641f9c683798e8d
-
 export counterInstance=0x5FbDB2315678afecb367f032d93F642f64180aa3      # for reuse
-export deployTx=0x7d991e415f0ba3edf539553f09bc39398fc0401d9f0ec1655641f9c683798e8d
+export deployTxHash=0x7d991e415f0ba3edf539553f09bc39398fc0401d9f0ec1655641f9c683798e8d
 ```
 ````
 
@@ -160,8 +161,32 @@ export deployTx=0x7d991e415f0ba3edf539553f09bc39398fc0401d9f0ec1655641f9c683798e
 
 </div>
 
+<div v-click="2">
+
+- Let's poke around.
+
+</div>
+
 <!--
+- Poke around to get an idea of what happened.
 -->
+
+---
+
+## About the deployed code
+
+````md magic-move
+```bash
+cast code $counterInstance --rpc-url http://127.0.0.1:8545
+```
+```bash
+cast code $counterInstance --rpc-url http://127.0.0.1:8545
+
+x608060405234801561000f575f5ffd5b5060043610610...
+```
+````
+
+- It's an expensive read operation.
 
 ---
 
@@ -203,10 +228,10 @@ transactions:        [
 
 ````md magic-move
 ```bash
-cast tx $deployTx --rpc-url http://127.0.0.1:8545
+cast tx $deployTxHash --rpc-url http://127.0.0.1:8545
 ```
 ```bash
-cast tx $deployTx --rpc-url http://127.0.0.1:8545
+cast tx $deployTxHash --rpc-url http://127.0.0.1:8545
 
 blockNumber          1
 effectiveGasPrice    1000000001
@@ -223,7 +248,7 @@ input                0x6080604052348015600e575f5ffd5b5....
 
 You can see:
 
-- How much gas was allowed to be consumed, at what max price -> max Eth used.
+- How much gas was **allowed** to be consumed, at what max price -> max Eth used.
 - No info about smart contract address.
 
 </div>
@@ -238,10 +263,10 @@ You can see:
 
 ````md magic-move
 ```bash
-cast receipt $deployTx --rpc-url http://127.0.0.1:8545
+cast receipt $deployTxHash --rpc-url http://127.0.0.1:8545
 ```
 ```bash
-cast receipt $deployTx --rpc-url http://127.0.0.1:8545
+cast receipt $deployTxHash --rpc-url http://127.0.0.1:8545
 
 blockNumber          1
 contractAddress      0x5FbDB2315678afecb367f032d93F642f64180aa3
@@ -260,9 +285,10 @@ You can see:
 
 - Deployed address: the receipt is the authority here.
 - Effective gas price: $price_{effective} = price_{burned}+price_{priority}$.
-- Real $tx_{cost} = gas_{used} * price_{effective}$.
-- $gas$ is its own unit. $price_{xx}$ is in $wei/gas$. So $tx_{cost}$ is in $wei$.
-- $1,000,000,001 * 156,813 = 156,813,000,156,813 wei$ i.e. $0.000,156,8 \ldots Eth$.
+- Real $cost_{tx} = gas_{used} * price_{effective}$.
+- $gas_{xx}$ is its own unit. $price_{xx}$ is in $\text{wei/gas}$. So $cost_{xx}$ is in $\text{wei}$.
+- $1\,\text{Eth} = 10^{18}\,\text{wei}$
+- $1,000,000,001 * 156,813 = 156,813,000,156,813\,\text{wei}$ i.e. $0.000,156,8 \ldots \text{Eth}$.
 
 </div>
 
@@ -288,8 +314,8 @@ cast balance $senderPubK --rpc-url http://127.0.0.1:8545
 <div v-click="1">
 
 That's:
-- $9,999,999,843,186,999,843,187wei$
-- $0,000,000,156,813,000,156,813wei$ Nice!
+- $9,999,999,843,186,999,843,187\,\text{wei}$ <-- Left over
+- $0,000,000,156,813,000,156,813\,\text{wei}$ <-- Spent
 
 </div>
 
@@ -299,19 +325,19 @@ That's:
 
 ````md magic-move
 ```bash
-cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545     # read, free
+cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545    # read, free
 ```
 ```bash
-cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545     # read, free
+cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545    # read, free
 
 0
 ```
 ```bash
-cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545     # read, free
+cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545    # read, free
 cast send $counterInstance "increment()" --private-key $senderPriK --rpc-url ...  # write, tx
 ```
 ```bash
-cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545     # read, free
+cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545    # read, free
 cast send $counterInstance "increment()" --private-key $senderPriK --rpc-url ...  # write, tx
 
 blockHash            0x7870987db9f95ca9bb08be05c6d4fbf46b2c93fea8b700f01c3e803992eb53f1
@@ -323,27 +349,25 @@ gasUsed              43482
 transactionHash      0x3fbfbe28a96a0d896e88256592af6f2c34292fdf9086a5d09da8ec6890d27ef9
 ```
 ```bash
-cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545     # read, free
+cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545    # read, free
 cast send $counterInstance "increment()" --private-key $senderPriK --rpc-url ...  # write, tx
-
-transactionHash      0x3fbfbe28a96a0d896e88256592af6f2c34292fdf9086a5d09da8ec6890d27ef9
-
 export incrementTx=0x3fbfbe28a96a0d896e88256592af6f2c34292fdf9086a5d09da8ec6890d27ef9
 ```
 ```bash
-cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545     # read, free
+cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545    # read, free
 cast send $counterInstance "increment()" --private-key $senderPriK --rpc-url ...  # write, tx
 export incrementTx=0x3fbfbe28a96a0d896e88256592af6f2c34292fdf9086a5d09da8ec6890d27ef9
 cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545
 ```
 ```bash
-cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545     # read, free
+cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545    # read, free
 cast send $counterInstance "increment()" --private-key $senderPriK --rpc-url ...  # write, tx
 export incrementTx=0x3fbfbe28a96a0d896e88256592af6f2c34292fdf9086a5d09da8ec6890d27ef9
 cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545
 
 1
 ```
+
 ````
 
 <div v-click="1">
@@ -366,8 +390,95 @@ cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545
 
 </div>
 
+<div v-click="6">
+
+- Foreshadow: a library like etherjs lets you create objects to call a smart contract elegantly such as `counterInstance.number()`.
+
+</div>
+
 <!--
 -->
+
+---
+
+## Interact at a lower level
+
+````md magic-move
+```bash
+cast calldata "number()(uint256)"
+```
+```bash
+cast calldata "number()(uint256)"
+
+0x8381f58a
+```
+```bash
+cast calldata "number()(uint256)"
+cast call $counterInstance 0x8381f58a --rpc-url http://127.0.0.1:8545
+```
+```bash
+cast calldata "number()(uint256)"
+cast call $counterInstance 0x8381f58a --rpc-url http://127.0.0.1:8545
+
+0x0000000000000000000000000000000000000000000000000000000000000001
+```
+```bash
+cast calldata "number()(uint256)"
+cast call $counterInstance 0x8381f58a --rpc-url http://127.0.0.1:8545
+cast decode-abi "number()(uint256)" 0x0000000000000000000000000000000000000000000000000000000000000001
+```
+```bash
+cast calldata "number()(uint256)"
+cast call $counterInstance 0x8381f58a --rpc-url http://127.0.0.1:8545
+cast decode-abi "number()(uint256)" 0x0000000000000000000000000000000000000000000000000000000000000001
+
+1
+```
+```bash
+cast calldata "number()(uint256)"
+cast call $counterInstance 0x8381f58a --rpc-url http://127.0.0.1:8545
+cast decode-abi "number()(uint256)" 0x0000000000000000000000000000000000000000000000000000000000000001
+cast 4byte 0x8381f58a
+```
+```bash
+cast calldata "number()(uint256)"
+cast call $counterInstance 0x8381f58a --rpc-url http://127.0.0.1:8545
+cast decode-abi "number()(uint256)" 0x0000000000000000000000000000000000000000000000000000000000000001
+cast 4byte 0x8381f58a
+
+number()
+```
+````
+
+<div v-click="1">
+
+- What is being passed: call data. Here it's only the [selector](https://toolio.run/tool/function-selector).
+
+</div>
+
+<div v-click="2">
+
+  - Sometimes they are [well-known](https://www.4byte.directory/signatures/?bytes4_signature=0x8381f58a). Return type `(256)` is not part of the selector.
+
+</div>
+
+<div v-click="3">
+
+- A `uint256` with all its leading zeroes.
+
+</div>
+
+<div v-click="4">
+
+- Decode with its ABI.
+
+</div>
+
+<div v-click="6">
+
+- `cast` can access an API with well-known selectors.
+
+</div>
 
 ---
 
@@ -411,6 +522,8 @@ cast call --block 1 $counterInstance "number()(uint256)"  # block 1
 ```
 ````
 
+- What we want is make sure we collect the value after the transaction.
+
 <div v-click="1">
 
 - No information about the new counter value.
@@ -446,7 +559,19 @@ cast call --block 1 $counterInstance "number()(uint256)"  # block 1
 layout: center
 ---
 
-## Take-home
+## Take-home 1
+
+From an **empty folder**, reproduce it all from memory:
+
+`forge init` → `forge build` → `anvil` → deploy → `increment`
+
+If a step breaks, **write down which one**. We want to know.
+
+---
+layout: center
+---
+
+## Take-home 2
 
 From an **empty folder**, reproduce it all from memory:
 
