@@ -482,7 +482,7 @@ number()
 
 ---
 
-## How to get the value
+## How to get the proper counter value
 
 ````md magic-move
 ```bash
@@ -559,19 +559,7 @@ cast call --block 1 $counterInstance "number()(uint256)"  # block 1
 layout: center
 ---
 
-## Take-home 1
-
-From an **empty folder**, reproduce it all from memory:
-
-`forge init` → `forge build` → `anvil` → deploy → `increment`
-
-If a step breaks, **write down which one**. We want to know.
-
----
-layout: center
----
-
-## Take-home 2
+## Take-home
 
 From an **empty folder**, reproduce it all from memory:
 
