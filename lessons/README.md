@@ -39,6 +39,7 @@ working, demoable increment with no orphaned code.
 
 | #  | Lesson | Tool focus | Practice |
 | -- | ------ | ---------- | -------- |
+| 1  | [Blockchain fundamentals: the building blocks](./01-fundamentals/) | — | Hash a file, watch the avalanche |
 | 2  | [What is Ethereum, and the mental model](./02-why-ethereum/) | MetaMask | Wallet + testnet ETH |
 | 3  | [Your first smart contract in Remix](./03-first-contract-remix/) | Remix | Deploy to Sepolia |
 | 4  | [Going local with Foundry](./04-foundry-local/) | forge / cast / anvil | Local deploy |

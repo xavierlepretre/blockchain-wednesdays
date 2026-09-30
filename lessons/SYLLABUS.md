@@ -28,6 +28,7 @@ Complete [`PREREQS.md`](./PREREQS.md) **before Lesson 4**: a fresh MetaMask wall
 
 | #  | Lesson | Tool focus | Practice / deliverable |
 | -- | ------ | ---------- | ---------------------- |
+| 1  | [Blockchain fundamentals: the building blocks](./01-fundamentals/) | — | Hash a file, observe the avalanche |
 | 2  | [Why Ethereum, and the mental model](./02-why-ethereum/) | MetaMask | Funded Sepolia wallet |
 | 3  | [Your first smart contract in Remix](./03-first-contract-remix/) | Remix | `Counter` deployed to Sepolia |
 | 4  | [Going local with Foundry](./04-foundry-local/) | forge / cast / anvil | `Counter` on local anvil |
@@ -41,6 +42,18 @@ Complete [`PREREQS.md`](./PREREQS.md) **before Lesson 4**: a fresh MetaMask wall
 | 12 | [EVM assembly & opcodes](./12-evm-assembly/) *(bonus)* | forge inspect / cast | Read a disassembly |
 
 ---
+
+## Lesson 1 — Blockchain fundamentals: the building blocks
+
+**Tool focus:** — · **Mode:** theory-forward, no toolchain
+
+Assemble the primitives a blockchain is made of, *before* touching Ethereum: cryptographic hashes, public-key cryptography, digital signatures, Merkle trees, the P2P protocol, RLP encoding, and consensus. The throughline is tamper-evidence — how a chain of hashes, signed transactions, and Merkle roots makes an append-only log — capped by consensus, which lets strangers agree on one chain without a central authority.
+
+**Outcomes** — explain what a hash guarantees and why blocks link via the previous hash; describe a key pair and how an address derives from a public key; explain how a signature authenticates without revealing the secret; describe a Merkle proof and why it costs only `log(n)` hashes; contrast centralised/decentralised/distributed topologies and the role of P2P gossip; explain why structured data is RLP-encoded before hashing/signing; and explain why open networks need consensus, how Sybil resistance works, and the difference between Proof of Work and Proof of Stake.
+
+**Practice:** hash a file with `sha256sum`, change one character, and watch the digest change completely.
+
+**Take-home:** confirm the avalanche effect on a file of your own, and answer *"if a block header commits to a Merkle root, why can't anyone quietly edit an old transaction?"*
 
 ## Lesson 2 — What is Ethereum, and the mental model
 

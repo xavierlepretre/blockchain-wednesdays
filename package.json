@@ -12,6 +12,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "slidev",
+    "dev:lesson01": "slidev ./lessons/01-fundamentals/slides.md",
     "dev:lesson02": "slidev ./lessons/02-why-ethereum/slides.md",
     "dev:lesson03": "slidev ./lessons/03-first-contract-remix/slides.md",
     "dev:lesson04": "slidev ./lessons/04-foundry-local/slides.md",
