@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 10 — Capstone, ecosystem & what's next"
+title: "Lesson 11 — Capstone, ecosystem & what's next"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 10: finish the capstone, tour the wider ecosystem, and map the road ahead.
+  Lesson 11: finish the capstone, tour the wider ecosystem, and map the road ahead.
 class: text-center
 transition: slide-left
 mdc: true
@@ -13,11 +13,11 @@ mdc: true
 
 ### Finish your dApp, then zoom out
 
-Lesson 10 · Ethereum & Solidity for developers
+Lesson 11 · Ethereum & Solidity for developers
 
 ---
 
-## Where you started, 9 lessons ago
+## Where you started, 10 lessons ago
 
 - "What even is a blockchain?"
 
@@ -73,12 +73,12 @@ L1 is secure but slow and expensive.
 
 ## Ecosystem: oracles
 
-The EVM can't see the outside world (determinism, Lesson 1).
+The EVM can't see the outside world (determinism, Lesson 2).
 
 - **Oracles** (e.g. Chainlink) bring off-chain data on-chain: prices, randomness,
   events.
 - Treat oracle data as **untrusted input** — manipulation is a real attack class
-  (recall Lesson 6).
+  (recall Lesson 7).
 
 ---
 

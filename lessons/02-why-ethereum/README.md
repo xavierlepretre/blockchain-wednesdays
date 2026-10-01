@@ -1,4 +1,4 @@
-# Lesson 1 — Why Ethereum, and the mental model
+# Lesson 2 — Why Ethereum, and the mental model
 
 **Duration:** ~60 min
 **Mode:** theory-forward + one hands-on moment
@@ -37,7 +37,7 @@ The only tool today is **MetaMask**, introduced at the end once the concepts (ac
 - **Replicated state machine.** State = balances + contract storage. A transaction is a signed state-transition request. Every node re-executes it and must agree on the result — that agreement is consensus.
 - **Determinism.** The EVM must produce the same result on every node, so there is no random, no wall-clock, no network I/O inside a contract.
 - **Gas.** Computation and storage are metered and paid for in ETH. This both prevents infinite loops and prices scarce shared resources. Foreshadow: "this is why we obsess over storage writes later."
-- **Immutability & finality.** Deployed code and past transactions don't change. This is the source of both the power and the danger (→ Lesson 6).
+- **Immutability & finality.** Deployed code and past transactions don't change. This is the source of both the power and the danger (→ Lesson 7).
 - **Honest trade-offs.** Slow, expensive, public by default. Worth it only when you need trust-minimization, censorship-resistance, or shared open state.
 
 ## Diagram (also in slides)

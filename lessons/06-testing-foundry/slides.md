@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 5 — Testing with Foundry"
+title: "Lesson 6 — Testing with Foundry"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 5: forge test, cheatcodes, reverts, gas, and a taste of fuzzing.
+  Lesson 6: forge test, cheatcodes, reverts, gas, and a taste of fuzzing.
 class: text-center
 transition: slide-left
 mdc: true
@@ -13,7 +13,7 @@ mdc: true
 
 ### Because on-chain bugs are forever
 
-Lesson 5 · Ethereum & Solidity for developers
+Lesson 6 · Ethereum & Solidity for developers
 
 ---
 
@@ -109,7 +109,7 @@ flowchart TD
 ## Gas & fuzzing
 
 ```bash
-forge test --gas-report      # storage writes dominate (recall Lesson 1)
+forge test --gas-report      # storage writes dominate (recall Lesson 2)
 ```
 
 ```solidity

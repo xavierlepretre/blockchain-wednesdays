@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 9 — Minimal dApp front-end"
+title: "Lesson 10 — Minimal dApp front-end"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 9: a Vite + TypeScript + viem SPA that reads and writes your contract.
+  Lesson 10: a Vite + TypeScript + viem SPA that reads and writes your contract.
 class: text-center
 transition: slide-left
 mdc: true
@@ -13,7 +13,7 @@ mdc: true
 
 ### A minimal SPA with Vite + TypeScript + viem
 
-Lesson 9 · Ethereum & Solidity for developers
+Lesson 10 · Ethereum & Solidity for developers
 
 ---
 
@@ -61,7 +61,7 @@ export function getWalletClient() {
 }
 ```
 
-Same **read vs write** split we've had since Lesson 2.
+Same **read vs write** split we've had since Lesson 3.
 
 ---
 
@@ -118,7 +118,7 @@ publicClient.watchContractEvent({
 });
 ```
 
-This is why we made `backer` **indexed** back in Lesson 4.
+This is why we made `backer` **indexed** back in Lesson 5.
 
 ---
 layout: center
@@ -131,7 +131,7 @@ npm install
 npm run dev
 ```
 
-Paste your Lesson 8 address into `escrowAbi.ts`,
+Paste your Lesson 9 address into `escrowAbi.ts`,
 connect MetaMask, pledge, watch the total update.
 
 **You just shipped a dApp.** 🎉

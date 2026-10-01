@@ -1,4 +1,4 @@
-# Lesson 0 — Blockchain fundamentals: the building blocks
+# Lesson 1 — Blockchain fundamentals: the building blocks
 
 **Duration:** ~75 min
 **Mode:** theory-forward, no toolchain
@@ -22,7 +22,7 @@ Attendees can:
 
 ## Concept-before-tool
 
-There is no toolchain in this lesson — it is pure conceptual groundwork. The only hands-on moment is running a hash from the command line, which needs nothing beyond a terminal. Everything here is the *why* that Lesson 1 (Why Ethereum) and Lesson 4 (Foundry) build on.
+There is no toolchain in this lesson — it is pure conceptual groundwork. The only hands-on moment is running a hash from the command line, which needs nothing beyond a terminal. Everything here is the *why* that Lesson 2 (Why Ethereum) and Lesson 4 (Foundry) build on.
 
 ## Timing
 
@@ -43,7 +43,7 @@ There is no toolchain in this lesson — it is pure conceptual groundwork. The o
 - **Nothing here is new.** Hashes, asymmetric crypto, and P2P all predate blockchain by decades. The novelty is the *combination* plus economic consensus (next lesson).
 - **Tamper-evidence is the throughline.** Hashes make change detectable; block linking, signatures, and Merkle roots all reuse this one property. Say the word "tamper-evident" often.
 - **Avalanche demo lands hard.** Actually run `sha256sum` twice with a one-character change. Seeing two totally different digests is more convincing than any slide.
-- **No password reset.** Whoever holds the private key *is* the account. This reframes security for people used to "forgot password" flows — it motivates Lesson 2's fresh-wallet insistence and Lesson 6's security focus.
+- **No password reset.** Whoever holds the private key *is* the account. This reframes security for people used to "forgot password" flows — it motivates Lesson 2's fresh-wallet insistence and Lesson 7's security focus.
 - **Prove without revealing.** A signature authorises without disclosing the secret — this is why a blockchain needs no logins. A valid signature *is* the authorization.
 - **Merkle = cheap proofs.** The payoff is `log(n)` instead of `n`. Tie it to a phone verifying a payment without downloading the chain.
 - **Points of failure.** Fewer points of failure = harder to censor or switch off. That is the entire motivation for P2P.
@@ -72,7 +72,7 @@ flowchart LR
 
 ## Take-home
 
-Hash a file, change one byte, hash again, and confirm the digests share nothing. Then answer: *if a block header commits to a Merkle root, why can't anyone quietly edit an old transaction?* Bring the answer to Lesson 1.
+Hash a file, change one byte, hash again, and confirm the digests share nothing. Then answer: *if a block header commits to a Merkle root, why can't anyone quietly edit an old transaction?* Bring the answer to Lesson 2.
 
 ## Common pitfalls
 

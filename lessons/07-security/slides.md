@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 6 — Security"
+title: "Lesson 7 — Security"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 6: exploit a real re-entrancy bug, then fix it. The priority lesson.
+  Lesson 7: exploit a real re-entrancy bug, then fix it. The priority lesson.
 class: text-center
 transition: slide-left
 mdc: true
@@ -13,7 +13,7 @@ mdc: true
 
 ### We break a contract on purpose, then fix it
 
-Lesson 6 · Ethereum & Solidity for developers
+Lesson 7 · Ethereum & Solidity for developers
 
 ---
 
@@ -131,7 +131,7 @@ Same attack now **reverts**. Prefer audited libraries over hand-rolled locks.
 
 - Checks-Effects-Interactions, always.
 - Use **OpenZeppelin**; don't roll your own crypto or guards.
-- Test the **revert paths** (Lesson 5).
+- Test the **revert paths** (Lesson 6).
 - Get an **audit** before real value. Tools: `slither`, `forge` invariants.
 
 ---

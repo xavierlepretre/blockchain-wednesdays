@@ -1,4 +1,4 @@
-# Lesson 10 — Capstone, ecosystem & what's next
+# Lesson 11 — Capstone, ecosystem & what's next
 
 **Duration:** ~60 min · **Mode:** guided capstone + tour
 **Practice:** finalize and demo an end-to-end dApp.
@@ -46,11 +46,11 @@ lessons.
 Combine the course's pieces into one coherent app. A good baseline:
 
 - **Contract:** the `Escrow` (or `CampaignToken` + a guarded action), applying
-  the security habits from Lesson 6 (checks-effects-interactions, pull-over-push).
-- **Tests:** happy paths **and** revert paths (Lesson 5).
-- **Deployment:** verified on Sepolia via a `forge script` (Lesson 8).
+  the security habits from Lesson 7 (checks-effects-interactions, pull-over-push).
+- **Tests:** happy paths **and** revert paths (Lesson 6).
+- **Deployment:** verified on Sepolia via a `forge script` (Lesson 9).
 - **Front-end:** the minimal viem SPA reading, writing, and reacting to events
-  (Lesson 9).
+  (Lesson 10).
 
 Strong attendees can extend: add the NFT badge, a withdrawal flow, or a live
 event feed.
@@ -64,10 +64,10 @@ event feed.
   Arbitrum, Base, zkSync) execute off-chain and settle to L1, giving much lower
   fees. Crucially: *same Solidity, same Foundry/viem tooling* — their skills
   transfer directly. Most new apps launch on an L2.
-- **Oracles.** The EVM is deterministic and isolated (Lesson 1), so it can't see
+- **Oracles.** The EVM is deterministic and isolated (Lesson 2), so it can't see
   prices, randomness, or off-chain events. Oracles (e.g. Chainlink) bridge that.
   Stress: oracle data is untrusted input and price manipulation is a real attack
-  class (Lesson 6).
+  class (Lesson 7).
 - **Upgradeability.** Immutability is a feature, but proxies let you swap logic.
   Powerful and dangerous — storage-layout rules and admin-key risk. Prefer
   immutable when possible; if upgrading, use audited proxy patterns

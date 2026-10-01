@@ -1,4 +1,4 @@
-# Lesson 8 — Deployment and scripting
+# Lesson 9 — Deployment and scripting
 
 **Duration:** ~60 min · **Mode:** live-along, local Foundry → Sepolia
 **Practice:** deploy + verify the running contract on Sepolia; interact via `cast`.
@@ -8,7 +8,7 @@
 Go from a local chain to a public one, the right way. Cover repeatable
 deployment scripts (`forge script`), safe key management, constructor args,
 source verification on the explorer, and interacting with a live contract via
-`cast`. This produces the deployed address the Lesson 9 front-end will target.
+`cast`. This produces the deployed address the Lesson 10 front-end will target.
 
 ## Learning outcomes
 
@@ -41,7 +41,7 @@ that become real transactions."* Then show the script.
 
 ## Talking points
 
-- **A deploy is a transaction.** Same model as Lesson 2's Remix deploy, now
+- **A deploy is a transaction.** Same model as Lesson 3's Remix deploy, now
   scripted. `forge create` is fine for a toy; scripts are how real projects ship.
 - **`vm.startBroadcast()` / `stopBroadcast()`.** Only calls between them are
   broadcast (when `--broadcast` is passed). Outside, the script just simulates.
@@ -51,7 +51,7 @@ that become real transactions."* Then show the script.
   an **encrypted keystore** (`cast wallet import deployer --interactive`) and
   deploy with `--account deployer`, so no plaintext key touches disk or shell
   history. `.env` goes in `.gitignore`. Use a **test-only** wallet for the course.
-  This reinforces the security mindset from Lesson 6.
+  This reinforces the security mindset from Lesson 7.
 - **Verification.** `--verify` uploads source to the explorer so users see
   readable code and an interactable "Read/Write Contract" UI, not raw bytecode.
 - **Testnet vs mainnet.** Same tooling; mainnet costs real money and mistakes are
@@ -65,7 +65,7 @@ Foundry project in [`code/`](./code/):
 - [`.env.example`](./code/.env.example) — the config template (copy to `.env`,
   never commit the real one).
 
-Assumes `Escrow.sol` (Lesson 4 solution) in `src/`.
+Assumes `Escrow.sol` (Lesson 5 solution) in `src/`.
 
 ## The flow (also in slides)
 
@@ -102,7 +102,7 @@ cast send <ESCROW> "pledge()" --value 0.01ether --account deployer --rpc-url $SE
 
 Deploy your `Escrow` (or `CampaignToken`) to Sepolia with the script, verify it,
 and read its state via `cast`. **Bring the deployed, verified address to Lesson
-9** — the front-end builds directly on it.
+10** — the front-end builds directly on it.
 
 ## Common pitfalls
 

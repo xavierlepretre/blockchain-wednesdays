@@ -1,7 +1,7 @@
 # Prerequisites & Setup
 
 Setup is now split per lesson, so you only install what each lesson needs, when
-you need it. Complete everything **before Lesson 4** — Lessons 2–3 run entirely
+you need it. Complete everything **before Lesson 5** — Lessons 2–3 run entirely
 in the browser, but setting up early means you won't lose class time to
 installation.
 

@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 0 — Blockchain fundamentals: the building blocks"
+title: "Lesson 1 — Blockchain fundamentals: the building blocks"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 0: the cryptographic and networking primitives a blockchain is built from
+  Lesson 1: the cryptographic and networking primitives a blockchain is built from
   — hashes, keys, signatures, Merkle trees, and the P2P protocol.
 class: text-center
 transition: slide-left
@@ -14,7 +14,7 @@ mdc: true
 
 ### The building blocks, before the buzzwords
 
-Lesson 0 · Ethereum & Solidity for developers
+Lesson 1 · Ethereum & Solidity for developers
 
 ---
 
@@ -607,4 +607,4 @@ Pick any file on your machine.
 2. Change one character and hash it again. Watch the avalanche.
 3. Ask yourself: *if a block header commits to a Merkle root, why can't anyone quietly edit an old transaction?*
 
-Bring your answer to **Lesson 1 — Why Ethereum**.
+Bring your answer to **Lesson 2 — Why Ethereum**.

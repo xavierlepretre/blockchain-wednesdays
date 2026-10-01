@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 1 — What is Ethereum, and the mental model"
+title: "Lesson 2 — What is Ethereum, and the mental model"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 1: the conceptual foundation + your first wallet.
+  Lesson 2: the conceptual foundation + your first wallet.
 class: text-center
 transition: slide-left
 mdc: true
@@ -13,7 +13,7 @@ mdc: true
 
 ### And the mental model you already half-know
 
-Lesson 1 · Ethereum & Solidity for developers
+Lesson 2 · Ethereum & Solidity for developers
 
 ---
 
@@ -97,7 +97,7 @@ The catch: because *everyone* re-runs *your* code, compute is scarce and metered
 
 - Reading state: cheap.
 - Writing state: expensive.
-- We will obsess over storage writes later. (→ Lesson 5)
+- We will obsess over storage writes later. (→ Lesson 6)
 
 <div class="mt-8 opacity-70">
 
@@ -113,7 +113,7 @@ Rule of thumb: *do computation off-chain, store the minimum on-chain.*
 - Past transactions don't change.
 
 This is the **superpower** and the **danger**.
-An unfixable bug is still unfixable. (→ Lesson 6: Security)
+An unfixable bug is still unfixable. (→ Lesson 7: Security)
 
 ---
 
@@ -151,4 +151,4 @@ Find the transaction on the explorer.
 
 **What did you actually pay for?**
 
-Bring your answer to Lesson 2.
+Bring your answer to Lesson 3.

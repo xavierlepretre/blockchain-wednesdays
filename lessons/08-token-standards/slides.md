@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 7 — Token standards (ERC-20 / ERC-721)"
+title: "Lesson 8 — Token standards (ERC-20 / ERC-721)"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 7: why standards enable composability; build an ERC-20 and preview an NFT.
+  Lesson 8: why standards enable composability; build an ERC-20 and preview an NFT.
 class: text-center
 transition: slide-left
 mdc: true
@@ -13,7 +13,7 @@ mdc: true
 
 ### ERC-20 & ERC-721 — the power of a shared interface
 
-Lesson 7 · Ethereum & Solidity for developers
+Lesson 8 · Ethereum & Solidity for developers
 
 ---
 
@@ -48,7 +48,7 @@ You *could* implement all of that by hand.
 You shouldn't. Subtle bugs (approve races, return-value quirks) have burned
 projects for years.
 
-Inherit the **audited** OpenZeppelin implementation. (Recall Lesson 6.)
+Inherit the **audited** OpenZeppelin implementation. (Recall Lesson 7.)
 
 ---
 

@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 3 — Going local with Foundry"
+title: "Lesson 4 — Going local with Foundry"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 3: leave the browser, set up Foundry, deploy to a local chain.
+  Lesson 4: leave the browser, set up Foundry, deploy to a local chain.
 class: text-center
 transition: slide-left
 lineNumbers: true
@@ -14,7 +14,7 @@ mdc: true
 
 ### Foundry: forge · cast · anvil
 
-Lesson 3 · Ethereum & Solidity for developers
+Lesson 4 · Ethereum & Solidity for developers
 
 ---
 
@@ -23,8 +23,8 @@ Lesson 3 · Ethereum & Solidity for developers
 Remix was great for the first taste. Real projects need:
 
 - **Version control** (it's just files)
-- **Automated tests** (→ Lesson 5)
-- **Repeatable deploys** (→ Lesson 8)
+- **Automated tests** (→ Lesson 6)
+- **Repeatable deploys** (→ Lesson 9)
 - **Speed** — a local dev loop in seconds
 
 ---
@@ -67,7 +67,7 @@ forge build
 ```
 
 `forge build` writes the **ABI** and **bytecode** to `out/`.
-The ABI is the interface our front-end will use later. (→ Lesson 9)
+The ABI is the interface our front-end will use later. (→ Lesson 10)
 
 ---
 

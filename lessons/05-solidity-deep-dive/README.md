@@ -1,4 +1,4 @@
-# Lesson 4 — Solidity deep dive
+# Lesson 5 — Solidity deep dive
 
 **Duration:** ~60 min · **Mode:** live-along, local Foundry
 **Practice:** build the running example — a crowdfunding `Escrow`.
@@ -41,7 +41,7 @@ construct by the problem it solves rather than by syntax:
 | 0:22–0:32 | `payable` & ether | `pledge()` receives `msg.value`; `msg.sender` is the backer. |
 | 0:32–0:42 | Events | `Pledged`, `indexed`, why apps read logs not storage. |
 | 0:42–0:52 | Modifiers & errors | `onlyOwner`, custom errors vs require-strings. |
-| 0:52–0:58 | `withdraw()` | Send ETH with `call`; note "we'll harden this in Lesson 6." |
+| 0:52–0:58 | `withdraw()` | Send ETH with `call`; note "we'll harden this in Lesson 7." |
 | 0:58–1:00 | Recap + take-home | |
 
 ## Talking points
@@ -53,18 +53,18 @@ construct by the problem it solves rather than by syntax:
 - **`payable` is opt-in.** A function can only receive ETH if marked `payable`.
   `msg.value` is the wei sent; `msg.sender` is who called.
 - **Events are the app seam.** Contracts can't push to a UI; apps read **logs**.
-  `indexed` parameters become filterable topics. This is the hook for Lesson 9.
+  `indexed` parameters become filterable topics. This is the hook for Lesson 10.
 - **Custom errors** (`revert ZeroPledge()`) are cheaper than long require
   strings and document failure modes. Introduced in 0.8.4+.
 - **Sending ETH.** `owner.call{value: amount}("")` returns success as a bool —
-  check it. Flag loudly: *this `withdraw` is deliberately naive; Lesson 6 shows
+  check it. Flag loudly: *this `withdraw` is deliberately naive; Lesson 7 shows
   why and fixes it.*
 
 ## The contract
 
 See [`code/starter/Escrow.sol`](./code/starter/Escrow.sol) (fill-in) and
 [`code/solution/Escrow.sol`](./code/solution/Escrow.sol). Drop it into the
-`src/` of the Foundry project from Lesson 3.
+`src/` of the Foundry project from Lesson 4.
 
 ## State model (also in slides)
 

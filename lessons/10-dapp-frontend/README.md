@@ -1,4 +1,4 @@
-# Lesson 9 — Minimal dApp front-end
+# Lesson 10 — Minimal dApp front-end
 
 **Duration:** ~60 min · **Mode:** live-along, TypeScript
 **Practice:** wire a Vite + viem SPA to the Sepolia contract and pledge from the UI.
@@ -29,7 +29,7 @@ fluency. Frame the concepts first:
 - **ABI** — the contract's typed interface; the same JSON `forge build` emitted.
 - **Wallet** — holds keys and signs; the app never sees the private key.
 - **Read vs write** — a `view` call is free; a state change is a signed
-  transaction. (The same split from Lesson 2, now in TypeScript.)
+  transaction. (The same split from Lesson 3, now in TypeScript.)
 
 Then introduce viem's two clients (public = read, wallet = sign/write).
 
@@ -57,9 +57,9 @@ Then introduce viem's two clients (public = read, wallet = sign/write).
   names, argument types, and return types — real end-to-end type safety from
   Solidity to the UI. Point out this is the artifact `forge build` produced.
 - **Units.** `parseEther("0.01")` → wei for sending; `formatEther(x)` → a
-  human string for display. The decimals trap from Lesson 7, again.
+  human string for display. The decimals trap from Lesson 8, again.
 - **Events close the loop.** `watchContractEvent` on `Pledged` is exactly why we
-  marked `backer` as `indexed` in Lesson 4 — the app can filter and react.
+  marked `backer` as `indexed` in Lesson 5 — the app can filter and react.
 - **Confirmation UX.** `waitForTransactionReceipt` is the "pending → confirmed"
   moment; surface it so users aren't left guessing.
 
@@ -70,7 +70,7 @@ A ready-to-run Vite app in [`code/`](./code/):
 - [`index.html`](./code/index.html) — the minimal UI.
 - [`src/clients.ts`](./code/src/clients.ts) — public + wallet clients.
 - [`src/escrowAbi.ts`](./code/src/escrowAbi.ts) — the ABI + the deployed address
-  (paste yours from Lesson 8).
+  (paste yours from Lesson 9).
 - [`src/main.ts`](./code/src/main.ts) — read, connect, write, and watch events.
 
 ```bash

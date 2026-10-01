@@ -1,4 +1,4 @@
-# Lesson 3 — Going local with Foundry
+# Lesson 4 — Going local with Foundry
 
 **Duration:** ~60 min · **Mode:** live-along on local machines (setup gate)
 **Practice:** port the `Counter` into a Foundry project and deploy to `anvil`.
@@ -6,7 +6,7 @@
 ## Objective
 
 Leave the browser. Introduce the local toolchain conceptually — a compiler, a
-local node, and a CLI — then set up Foundry and reproduce Lesson 2 locally.
+local node, and a CLI — then set up Foundry and reproduce Lesson 3 locally.
 
 ## Learning outcomes
 
@@ -55,9 +55,9 @@ Only then run them.
 - **Project layout.** `src/` contracts, `test/` tests, `script/` deploy scripts,
   `lib/` dependencies (git submodules), `foundry.toml` config.
 - **`cast call` vs `cast send`.** `call` reads (free, no tx); `send` writes
-  (transaction). Same read/write split from Lesson 2, now on the CLI.
+  (transaction). Same read/write split from Lesson 3, now on the CLI.
 - **Artifacts.** `forge build` writes ABI + bytecode to `out/`. The ABI is the
-  interface the front-end will later use (→ Lesson 9).
+  interface the front-end will later use (→ Lesson 10).
 
 ## Command walkthrough
 

@@ -1,4 +1,4 @@
-# Lesson 5 — Testing with Foundry
+# Lesson 6 — Testing with Foundry
 
 **Duration:** ~60 min · **Mode:** live-along, local Foundry
 **Practice:** write a test suite for the `Escrow` running example.
@@ -51,7 +51,7 @@ and assert on reverts — things impossible on a real chain."*
 - **`expectEmit`.** The boolean flags choose which topics/data to check; then you
   "emit" the expected event right before the call.
 - **Gas report.** `forge test --gas-report` shows per-function gas. Tie back to
-  Lesson 1: storage writes dominate. This is the "gas challenge" spirit from the
+  Lesson 2: storage writes dominate. This is the "gas challenge" spirit from the
   online course.
 - **Fuzzing.** Give a parameter to a `testFuzz_*` function and Foundry throws
   hundreds of random inputs at it. `vm.assume` filters invalid ones.
@@ -59,7 +59,7 @@ and assert on reverts — things impossible on a real chain."*
 ## The tests
 
 See [`code/test/Escrow.t.sol`](./code/test/Escrow.t.sol). It assumes the
-`Escrow.sol` solution from Lesson 4 sits in `src/`. Run:
+`Escrow.sol` solution from Lesson 5 sits in `src/`. Run:
 
 ```bash
 forge test -vvv
@@ -86,7 +86,7 @@ the contract (e.g. remove the `onlyOwner` guard) and watch a test go red.
 ## Take-home
 
 Reach full coverage of your `Escrow`, including the `setGoalReachedMessage`
-function you added in Lesson 4. Add at least one test that would fail if the
+function you added in Lesson 5. Add at least one test that would fail if the
 `goal` check were removed.
 
 ## Common pitfalls

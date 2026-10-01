@@ -1,4 +1,4 @@
-# Lesson 7 — Token standards (ERC-20 / ERC-721)
+# Lesson 8 — Token standards (ERC-20 / ERC-721)
 
 **Duration:** ~60 min · **Mode:** live-along, local Foundry
 **Practice:** deploy an ERC-20 to anvil, mint, transfer, inspect via `cast`.
@@ -20,7 +20,7 @@ Attendees can:
 
 ## Concept-before-tool
 
-OpenZeppelin was introduced in Lesson 6 as "audited building blocks." Here it
+OpenZeppelin was introduced in Lesson 7 as "audited building blocks." Here it
 becomes central. Frame the concept first: *"A standard is a shared interface. If
 your contract implements the ERC-20 functions correctly, every wallet, exchange,
 and dApp already knows how to use it — you inherit an ecosystem."* Only then open
@@ -32,7 +32,7 @@ the OpenZeppelin `ERC20` source and inherit it.
 | ------- | ------- | ----- |
 | 0:00–0:08 | Why standards | Interfaces as social contracts; composability = Lego. |
 | 0:08–0:16 | The ERC-20 interface | The six functions + two events; what each guarantees. |
-| 0:16–0:22 | Don't roll your own | Historical bugs; inherit OpenZeppelin (ties to Lesson 6). |
+| 0:16–0:22 | Don't roll your own | Historical bugs; inherit OpenZeppelin (ties to Lesson 7). |
 | 0:22–0:34 | Build `CampaignToken` | Inherit `ERC20` + `Ownable`; add cap + `mint`. Deploy to anvil. |
 | 0:34–0:42 | Interact via `cast` | `mint`, `balanceOf`, `transfer`; import into MetaMask. |
 | 0:42–0:50 | approve / transferFrom | The allowance pattern behind DEXes and staking. |

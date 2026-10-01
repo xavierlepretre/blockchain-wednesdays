@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 8 — Deployment and scripting"
+title: "Lesson 9 — Deployment and scripting"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 8: forge script, key safety, verification, and live cast interaction.
+  Lesson 9: forge script, key safety, verification, and live cast interaction.
 class: text-center
 transition: slide-left
 mdc: true
@@ -13,7 +13,7 @@ mdc: true
 
 ### From your machine to a public chain
 
-Lesson 8 · Ethereum & Solidity for developers
+Lesson 9 · Ethereum & Solidity for developers
 
 ---
 
@@ -112,7 +112,7 @@ cast send <ESCROW> "pledge()" --value 0.01ether \
   --account deployer --rpc-url $SEPOLIA_RPC_URL
 ```
 
-Same `call`/`send` split from Lesson 3 — now against a public address.
+Same `call`/`send` split from Lesson 4 — now against a public address.
 
 ---
 layout: center
@@ -123,5 +123,5 @@ layout: center
 Deploy your `Escrow` (or `CampaignToken`) to **Sepolia** with a script,
 **verify** it, and read its state with `cast`.
 
-Bring the **deployed address** to Lesson 9 —
+Bring the **deployed address** to Lesson 10 —
 we build a UI on top of it.

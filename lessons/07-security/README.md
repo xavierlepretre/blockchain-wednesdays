@@ -1,4 +1,4 @@
-# Lesson 6 — Security (the dedicated lesson)
+# Lesson 7 — Security (the dedicated lesson)
 
 **Duration:** ~60 min · **Mode:** live exploit + fix, local Foundry
 **Practice:** attendees exploit a vulnerable contract, then patch it and re-run.
@@ -57,7 +57,7 @@ understand what it's doing.
   OpenZeppelin's audited version over a hand-rolled boolean.
 - **Pull over push.** The online course's "one at a time" / withdrawal pattern:
   let each user withdraw their own funds rather than looping to pay everyone —
-  avoids both re-entrancy and gas-griefing. Tie back to the Lesson 4 `Escrow`
+  avoids both re-entrancy and gas-griefing. Tie back to the Lesson 5 `Escrow`
   and note how you'd re-model refunds there.
 - **Other classes, briefly.** Missing access control (anyone calls admin fns),
   ignoring a `call`'s returned bool, oracle/price manipulation, and

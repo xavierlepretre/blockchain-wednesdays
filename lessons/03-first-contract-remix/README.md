@@ -1,4 +1,4 @@
-# Lesson 2 — Your first smart contract in Remix
+# Lesson 3 — Your first smart contract in Remix
 
 **Duration:** ~60 min · **Mode:** live-along in the browser
 

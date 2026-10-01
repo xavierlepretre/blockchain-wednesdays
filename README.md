@@ -1,4 +1,4 @@
-# Blockchain Wednesdays
+# Learn Ethereum and Smart Contracts
 
 A hands-on **Ethereum & Solidity** course for TypeScript-fluent developers with
 no prior blockchain experience. Over 10 in-person lessons (~1 hour each),

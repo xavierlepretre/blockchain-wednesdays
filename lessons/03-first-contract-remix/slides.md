@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 2 — Your first smart contract in Remix"
+title: "Lesson 3 — Your first smart contract in Remix"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 2: write, compile, deploy, and interact — all in the browser.
+  Lesson 3: write, compile, deploy, and interact — all in the browser.
 class: text-center
 transition: slide-left
 mdc: true
@@ -13,7 +13,7 @@ mdc: true
 
 ### In the browser, with Remix
 
-Lesson 2 · Ethereum & Solidity for developers
+Lesson 3 · Ethereum & Solidity for developers
 
 ---
 

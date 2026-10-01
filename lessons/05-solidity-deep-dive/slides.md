@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 4 — Solidity deep dive"
+title: "Lesson 5 — Solidity deep dive"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 4: mappings, events, modifiers, errors, and the ether model —
+  Lesson 5: mappings, events, modifiers, errors, and the ether model —
   building the running example.
 class: text-center
 transition: slide-left
@@ -14,7 +14,7 @@ mdc: true
 
 ### Building the running example: a crowdfunding Escrow
 
-Lesson 4 · Ethereum & Solidity for developers
+Lesson 5 · Ethereum & Solidity for developers
 
 ---
 
@@ -81,7 +81,7 @@ event Pledged(address indexed backer, uint256 amount);
 - Contracts can't push to a UI. Apps **read logs**.
 - `indexed` fields become **filterable** topics.
 
-This is the hook for our front-end. (→ Lesson 9)
+This is the hook for our front-end. (→ Lesson 10)
 
 ---
 
@@ -114,7 +114,7 @@ function withdraw() external onlyOwner {
 
 <div class="mt-4 text-amber-400">
 
-This `withdraw` is **deliberately naive**. We attack and fix it in Lesson 6.
+This `withdraw` is **deliberately naive**. We attack and fix it in Lesson 7.
 
 </div>
 

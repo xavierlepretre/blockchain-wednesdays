@@ -1,4 +1,4 @@
-# Lesson 11 — EVM assembly & opcodes (bonus)
+# Lesson 12 — EVM assembly & opcodes (bonus)
 
 **Duration:** ~60 min · **Mode:** demo + live disassembly
 **Practice:** disassemble a tiny contract and read its opcodes.
@@ -11,7 +11,7 @@ a flat stream of **bytecode**, executed by a **stack machine** with a handful of
 memory/storage/control opcodes. The goal is *literacy*, not fluency — attendees
 should be able to read a short disassembly, recognize the common opcodes, and
 understand where gas comes from. This demystifies "the EVM" that has been a box
-in every diagram since Lesson 1.
+in every diagram since Lesson 2.
 
 ## Learning outcomes
 
@@ -39,8 +39,8 @@ by the question it answers:
 
 ## Prerequisites
 
-Comfortable with Solidity through Lesson 4, and the gas mental model from
-Lessons 1–3. Foundry installed (we use `forge inspect` / `cast`). No new
+Comfortable with Solidity through Lesson 5, and the gas mental model from
+Lessons 1–4. Foundry installed (we use `forge inspect` / `cast`). No new
 install beyond the existing toolchain.
 
 ## Timing
@@ -171,7 +171,7 @@ add a second storage variable and watch a second slot appear.
 
 ## Take-home
 
-Take your `Escrow` from Lesson 4, run `forge inspect Escrow deployedBytecode`,
+Take your `Escrow` from Lesson 5, run `forge inspect Escrow deployedBytecode`,
 and find one `SSTORE` corresponding to a state write (e.g. updating `pledges`).
 Write one sentence connecting that opcode to the gas cost you'd pay for a pledge.
 

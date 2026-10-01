@@ -1,9 +1,9 @@
 ---
 theme: default
-title: "Lesson 11 — EVM assembly & opcodes (bonus)"
+title: "Lesson 12 — EVM assembly & opcodes (bonus)"
 info: |
   In-person Ethereum & Solidity course.
-  Bonus Lesson 11: open the EVM black box — the stack machine, its opcodes,
+  Bonus Lesson 12: open the EVM black box — the stack machine, its opcodes,
   where gas comes from, and a taste of inline assembly (Yul).
 class: text-center
 transition: slide-left
@@ -14,13 +14,13 @@ mdc: true
 
 ### Opening the black box — a bonus lesson
 
-Lesson 11 (bonus) · Ethereum & Solidity for developers
+Lesson 12 (bonus) · Ethereum & Solidity for developers
 
 ---
 
 ## Why look under the hood?
 
-Every diagram since Lesson 1 had a box labelled **EVM**.
+Every diagram since Lesson 2 had a box labelled **EVM**.
 
 Today we open it.
 
@@ -176,7 +176,7 @@ layout: center
 
 ## Take-home
 
-Run `forge inspect Escrow deployedBytecode` on your Lesson 4 contract.
+Run `forge inspect Escrow deployedBytecode` on your Lesson 5 contract.
 Find one `SSTORE` behind a state write.
 
 Write **one sentence** connecting that opcode to the gas a pledge costs.
