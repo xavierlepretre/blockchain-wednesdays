@@ -367,7 +367,6 @@ cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545
 
 1
 ```
-
 ````
 
 <div v-click="1">
@@ -448,6 +447,22 @@ cast 4byte 0x8381f58a
 
 number()
 ```
+```bash
+cast calldata "number()(uint256)"
+cast call $counterInstance 0x8381f58a --rpc-url http://127.0.0.1:8545
+cast decode-abi "number()(uint256)" 0x0000000000000000000000000000000000000000000000000000000000000001
+cast 4byte 0x8381f58a
+cast storage $counterInstance 0
+```
+```bash
+cast calldata "number()(uint256)"
+cast call $counterInstance 0x8381f58a --rpc-url http://127.0.0.1:8545
+cast decode-abi "number()(uint256)" 0x0000000000000000000000000000000000000000000000000000000000000001
+cast 4byte 0x8381f58a
+cast storage $counterInstance 0
+
+0x0000000000000000000000000000000000000000000000000000000000000001
+```
 ````
 
 <div v-click="1">
@@ -458,7 +473,7 @@ number()
 
 <div v-click="2">
 
-  - Sometimes they are [well-known](https://www.4byte.directory/signatures/?bytes4_signature=0x8381f58a). Return type `(256)` is not part of the selector.
+  - Sometimes they are [well-known](https://www.4byte.directory/signatures/?bytes4_signature=0x8381f58a). Return type `(uint 256)` is not part of the selector.
 
 </div>
 
@@ -476,7 +491,13 @@ number()
 
 <div v-click="6">
 
-- `cast` can access an API with well-known selectors.
+- `cast` can access an API with well-known selectors, to do a reverse lookup.
+
+</div>
+
+<div v-click="8">
+
+- If it is in storage, it is visible by all. There is no *private* storage.
 
 </div>
 
