@@ -26,6 +26,7 @@ Before we touch Ethereum, we assemble the primitives a blockchain is made of.
 - **Public-key cryptography** — identity without a central registrar
 - **Digital signatures** — authenticate without revealing the secret
 - **Merkle trees** — prove one item belongs to a huge set, cheaply
+- **RLP** - deterministic encoding for Ethereum
 - **P2P networking** — no server, no single point of failure
 
 A blockchain is not one invention. It is these old, well-understood pieces combined in a new way.
@@ -42,6 +43,7 @@ Each of today's primitives answers one question that definition raises:
 | -------- | --------- |
 | How do we detect tampering? | **Hashes** |
 | How do we know who did what? | **Keys + signatures** |
+| How do identify identical content? | **RLP encoding** |
 | How do we prove membership cheaply? | **Merkle trees** |
 | How does the log spread with no server? | **P2P protocol** |
 
@@ -70,8 +72,8 @@ Funny artisanal hashing [video](https://www.youtube.com/watch?v=y3dqhixzGVo).
 
 It is still possible to create a reverse-lookup databases of hashes:
 
-- So it's good practice to salt your hashes.
-- There are legitimate uses, like function selector.
+- So it's good practice to salt your messages.
+- There are legitimate uses, like [function selector](https://ethereum.org/developers/tools/4byte) lookup.
 
 ---
 
@@ -100,13 +102,21 @@ c03905fcdab297513a620ec81ed46ca44ddb62d41cbbd83eb4a5a3592be26a69 # (64 hex chars
 $ echo "The quick brown fox jump over the lazy dog" | sha256sum
 2d9b43c2c667037f0096d5c3c4713f85024a2552521d75bb2fff4016052bd23b # (completely different)
 ```
+```bash
+$ echo "The quick brown fox jumps over the lazy dog" | sha256sum
+
+# introduce a single typo: "jump" instead of "jumps"
+$ echo "The quick brown fox jump over the lazy dog" | sha256sum
+2d9b43c2c667037f0096d5c3c4713f85024a2552521d75bb2fff4016052bd23b # (completely different)
+c03905fcdab297513a620ec81ed46ca44ddb62d41cbbd83eb4a5a3592be26a69 # (64 hex chars)
+```
 ````
 
 <div v-click="3">
 
 One character changed. The two digests have *nothing* in common.
 
-That is what makes a hash **tamper-evident**: change one byte anywhere, and the fingerprint no longer matches.
+That is what makes a hash **tamper-evident**: change one byte anywhere, and the fingerprint no longer matches. You cannot try approximations to get to a desired message.
 
 </div>
 
@@ -120,7 +130,7 @@ That is what makes a hash **tamper-evident**: change one byte anywhere, and the 
 
 <div class="mt-8 opacity-70">
 
-You will meet `keccak256(...)` constantly in Ethereum & Solidity — for mapping keys, event topics, and commit-reveal schemes.
+You will meet `keccak256(...)` constantly in Ethereum & Solidity — for mapping keys, function selectors, event topics, and commit-reveal schemes.
 
 </div>
 
@@ -131,14 +141,104 @@ You will meet `keccak256(...)` constantly in Ethereum & Solidity — for mapping
 3 uses you will see everywhere:
 
 - **Linking blocks** — each block stores the hash of the previous block. Change an old block and every later hash breaks. That is the "chain."
+
+<div v-if="$nav.clicks == 0">
+
+  ```mermaid
+  flowchart LR
+    B1[Block N<br/>prev: a1b2<br/>hash: c3d4] --> B0[Block N-1<br/>hash: a1b2]
+    B2[Block N+1<br/>prev: c3d4<br/>hash: e5f6] --> B1
+  ```
+
+</div>
+<div v-if="$nav.clicks == 1">
+
+  ```mermaid
+  flowchart LR
+    B1[Block N<br/>prev: a1b2<br/>hash: c3d4] --> B0[Block N-1<br/>hash: a1b2]
+    B2[Block N+1<br/>prev: c3d4<br/>hash: e5f6] --> B1
+    B3[Block N+1<br/>prev: c3d4<br/>hash: f1a6] --> B1
+  ```
+
+- Vocabulary: that is a **fork**. It can happen, honestly or maliciously.
+
+</div>
+<div v-if="$nav.clicks == 2">
+
+  ```mermaid
+  flowchart LR
+    B1[Block N<br/>prev: a1b2<br/>hash: c3d4] --> B0[Block N-1<br/>hash: a1b2]
+    B2[Block N+1<br/>prev: c3d4<br/>hash: e5f6] --> B1
+  ```
+
+</div>
+
+<div v-click="2">
+
 - **Content addressing** — refer to data by its hash instead of its location. IPFS, Git, and BitTorrent magnet links all do this.
 - **Storage mapping** - pick a storage location that makes collisions unlikely.
 
-```mermaid
-flowchart LR
-  B1[Block N<br/>prev: a1b2<br/>hash: c3d4] --> B0[Block N-1<br/>hash: a1b2]
-  B2[Block N+1<br/>prev: c3d4<br/>hash: e5f6] --> B1
-```
+</div>
+
+---
+
+## Why hashes matter for a blockchain: proof of work
+
+My block is heavier than your block. Consensus.
+
+- You *"cannot"* find a message that hashes to `0`, but close to `0`, you can.
+
+<div v-click="1">
+
+- The more tries, the closer to `0`. In the bottom 1%→ ~ 100 tries. And in the bottom 0.001%?
+
+</div>
+<div v-click="2">
+
+> Imagine a game where he who finds the message with the smallest hash wins. Let's call this game *mining*.
+
+</div>
+<div v-click="3">
+
+- Let's reset the game on every block.
+
+</div>
+<div v-click="4">
+
+- He who wins, wins the block's rewards. How close to `0` is close enough to win?
+
+</div>
+<div v-click="5">
+
+- How close to `0`?→ below the game protocol's [*target*](https://learnmeabitcoin.com/technical/mining/target/), or number of B? of tries > the [*difficulty*](https://www.blockchain.com/explorer/charts/difficulty).
+
+</div>
+<div v-click="6">
+
+- How do you prove you won?→ Publish the magic number, aka the *nonce*, such that:
+  - $hash(block+nonce)<difficulty$.
+
+</div>
+<div v-click="7">
+
+- Verify someone won?→ Rehash new block + nonce $<threshold$ ?→ ✅.
+
+</div>
+<div v-click="8">
+
+- More than 1 valid block?→ pick the one with the smallest hash. Why? How long do we take smaller ones?
+
+</div>
+<div v-click="9">
+
+- Winner appears before 10 min on average?→ Lower the threshold, aka increase difficulty. And vice-versa.
+
+</div>
+<div v-click="10">
+
+- Result: $2^{78} \approx 3.10^{23}$ hash attempts per block. <span v-click="11">The world has proven a lot of **work** was performed.</span>
+
+</div>
 
 ---
 layout: section
@@ -176,11 +276,13 @@ Deriving the public key from the private key is easy; going backwards is infeasi
 - **Encrypt** — anyone can encrypt with your public key; only your private key decrypts. *Confidentiality.*
 - **Sign** — you [sign](https://rareskills.io/post/ecdsa-tutorial) with your private key; anyone verifies with your public key. *Authenticity.*
 
-Blockchains lean almost entirely on the **second** one. You rarely encrypt on-chain (everything is public), but you sign *every* transaction.
+Blockchains lean almost entirely on the **second** one. You rarely encrypt on-chain (everything is public and stored forever), but you sign *every* transaction.
+
+It is possible to sign and encrypt.
 
 ---
 
-## From key to address
+## From key to address: derivation
 
 An Ethereum address is derived from the public key:
 
@@ -191,6 +293,7 @@ private key  --((secp256k1))-->  public key  --((keccak256, last 20 bytes))-->  
 
 - No central authority hands out addresses.
 - You can generate a brand-new account offline, for free, in milliseconds. (cf. [vanity addresses](https://vanity-eth.tk))
+  - Certain attacks use weak key generators.
 - Whoever holds the private key controls the account. There is no password reset.
 
 ---
@@ -209,16 +312,28 @@ Alice wants everyone to trust that a message is really from her:
 
 ```mermaid
 flowchart LR
-  M[Message] --> H[hash]
-  H --> S{sign with<br/>PRIVATE key}
+  style M fill:#b5e3af
+  M -..-> OK
+  style H fill:#b5e3af 
+  M[Encoded message] --> H[hash]
+  style S fill:#f5434f
+  H --> S{sign}
+  style PRI fill:#f5434f
+  PRI[Private key] --> S
+  style SIG fill:#b5e3af
   S --> SIG[Signature]
-  M --> V{verify with<br/>PUBLIC key}
+  H --> V{verify}
   SIG --> V
+  style PUB fill:#b5e3af
+  PUB[Publickey] --> V
+  style GEN fill:#f5434f
+  PRI --> GEN{gen}
+  GEN --> PUB
   V --> OK[valid / invalid]
 ```
 
 - Sign the **hash** of the message with the **private** key.
-- Anyone verifies the signature against the **public** key.
+- Anyone verifies the hash with the signature against the **public** key.
 - Change one byte of the message and verification fails.
 
 ---
@@ -237,15 +352,13 @@ This is why a blockchain needs no logins. A valid signature *is* the authorizati
 
 </div>
 
+And if the hash is public, while the message remains private, this can prove the existence of the message ahead of disclosure, cf. sealed envelopes bid.
+
 ---
 
 ## Where signatures live in a transaction
 
 Every Ethereum transaction is a signed message:
-
-- "Send 1 ETH from me to `0xabc…`" — signed by your private key.
-- Validators verify the signature before executing. No valid signature, no transaction.
-- The signature also proves *you* authorized *these exact* fields (amount, recipient, nonce). Tamper with any field and the signature breaks.
 
 Man-in-the-middle worry: swapping a public key mid-exchange is why off-chain systems add a **PKI** and why, on-chain, why the address *is* the derived public key.
 
@@ -253,9 +366,58 @@ Man-in-the-middle worry: swapping a public key mid-exchange is why off-chain sys
 layout: section
 ---
 
+# Interlude — what *is* a transaction?
+
+The unit of change on the ledger
+
+---
+
+## The one-sentence definition
+
+A transaction is an **atomic event, authorised by a signature, that the protocol allows to change the shared state**.
+
+<div v-click="1">
+
+- **Atomic** — it either happens completely or not at all. There is no half-applied transaction.
+
+</div>
+<div v-click="2">
+
+- **Authorised** — it carries a signature, typically from the sender's private key (section 3). No valid signature, no transaction.
+
+</div>
+<div v-click="3">
+
+- **State-changing** — it updates the global state that *every* node replicates, not one row on one machine.
+
+</div>
+<div v-click="4">
+
+> In a normal database a transaction updates one table on one server.
+>
+> On a blockchain it updates the same state across the whole network.
+>
+> Or rather, all nodes that accept the transaction as valid apply it deterministically. Many nodes end up with the same output state, on which they can reach consensus.
+
+</div>
+<div v-click="5">
+
+- For a cryptographic signature mechanism, a tx is a byte array.
+
+</div>
+<div v-click="6">
+
+- How do we assemble many signatures together? And order them?
+
+</div>
+
+---
+layout: section
+---
+
 # 4. Merkle trees
 
-Prove membership without downloading everything
+Prove membership and order without downloading everything
 
 ---
 
@@ -263,9 +425,16 @@ Prove membership without downloading everything
 
 A block can hold thousands of transactions. How do you prove *"transaction X is in this block"* without shipping the whole block?
 
+<div v-click="1">
+
 Hashing every transaction into a single list doesn't help — you'd still need all of them to check.
 
+</div>
+<div v-click="2">
+
 **Merkle trees** solve this: they let you prove membership with only `log(n)` hashes.
+
+</div>
 
 ---
 
@@ -289,22 +458,14 @@ flowchart LR
   HD --> TD[Tx D]
 ```
 
-- Hash each transaction (leaves).
-- Hash each pair together, going up.
-- The single top hash is the **Merkle root**.
+- Hash each transaction (leaves), hash each pair together, going up.
+- The single top hash is the **Merkle root**. It's the root that goes into the block header.
 
 ---
 
 ## The magic: the Merkle proof
 
-To prove **Tx C** is in the tree, you only need the *sibling* hashes along the path to the root:
-
-- `H_D` (sibling of C)
-- `H_AB` (sibling of the C–D pair)
-
-Recompute: `H_C` → `H_CD = hash(H_C, H_D)` → `hash(H_AB, H_CD)`. If it matches the known root, **C is proven** — without ever seeing A, B, or D.
-
-For 1,000,000 transactions, that's ~20 hashes instead of a million.
+To prove **Tx C** is in the tree, you only need the *sibling* hashes along the path to the root, $O(log(n))$:
 
 ```mermaid
 flowchart LR
@@ -317,6 +478,27 @@ flowchart LR
   style TC fill:#dfe3af
   HC --> TC[Tx C]
 ```
+
+<div v-click="1">
+
+- `H_D` (sibling of C)
+
+</div>
+<div v-click="2">
+
+- `H_AB` (sibling of the C–D pair)
+
+</div>
+<div v-click="3">
+
+Recompute: `H_C` → `H_CD = hash(H_C, H_D)` → `hash(H_AB, H_CD)`. If it matches the known root, **C is proven** — without ever disclosing A, B, or D.
+
+</div>
+<div v-click="4">
+
+For 1,000,000 transactions, that's ~20 hashes instead of a million.
+
+</div>
 
 ---
 
@@ -331,73 +513,15 @@ Tamper with any transaction and its leaf hash changes, so the root changes, so t
 
 Ethereum mixes Patricia trie (sic) with a Merkle tree. See [here](https://ethereum.org/developers/docs/data-structures-and-encoding/patricia-merkle-trie/#state-trie).
 
----
-layout: section
----
-
-# 5. The P2P protocol
-
-No server, no single point of failure
-
----
-
-## Centralised vs decentralised vs distributed
-
-```mermaid
-flowchart TB
-  subgraph Centralised
-    C((hub)) --- c1(( )) & c2(( )) & c3(( ))
-  end
-  subgraph Distributed
-    d1(( )) --- d2(( )) --- d3(( )) --- d4(( )) --- d1
-    d2 --- d4
-  end
-```
-
-- **Centralised** — one hub. Kill it and the network dies. One point of failure.
-- **Distributed / P2P** — every node connects to peers. No hub to attack, censor, or switch off.
-
-Fewer points of failure = harder to stop. That is the whole point.
-
----
-
-## What the P2P layer actually does
-
-- **Gossip** — a node tells its peers about new transactions and blocks; they tell *their* peers. Data floods the network in seconds.
-- **Peer discovery** — nodes find each other without a central directory.
-  - **Node id** ensures that a node does not talk to itself and asks the same things to the same other nodes.
-- **No trust in any single peer** — you verify everything you receive (signatures, hashes, Merkle proofs) rather than trusting the sender.
-
-The network merges **storage and communication**: the data lives wherever there is connectivity, not on one server you connect *to*.
-
----
-
-## Putting it together
-
-```mermaid
-flowchart LR
-  TX[Signed tx<br/>+ signature] -->|gossip| N1[Node]
-  N1 -->|gossip| N2[Node]
-  N1 -->|gossip| N3[Node]
-  N2 --> BLK[Block<br/>Merkle root + prev hash]
-  N3 --> BLK
-  BLK -->|gossip| ALL[(All nodes<br/>replicate)]
-```
-
-- **Signatures** authorise each transaction.
-- **Hashes** link blocks and make tampering evident.
-- **Merkle roots** commit to every transaction compactly.
-- **P2P** spreads it all with no central server.
-
-That combination *is* a blockchain.
+A blockchain is a giant graph with everything linked by hash.
 
 ---
 layout: section
 ---
 
-# 6. RLP encoding
+# 5. RLP encoding
 
-Turning structured data into bytes to hash
+Turning structured data into deterministic byte arrays
 
 ---
 
@@ -405,9 +529,9 @@ Turning structured data into bytes to hash
 
 The primitives above assume we can hash and sign *data* — but a transaction or a block is a **structured object** (nested fields, lists, numbers, byte strings).
 
-Before you can hash or sign it, you must **serialise** it to a single, unambiguous byte string.
+Before you can hash or sign it, you must **serialise** it to a single, deterministic (unambiguous) byte string.
 
-- Two nodes must produce the **exact same bytes** for the same object, or their hashes will differ.
+- Two nodes must produce the **exact same bytes** for the same object, now and in the future, or their hashes will differ.
 - The encoding must be **deterministic** — no whitespace, no field ordering ambiguity, no optional formatting.
 
 Ethereum's answer is **RLP** — *Recursive Length Prefix* encoding.
@@ -467,19 +591,19 @@ The prefix ranges never overlap, so a decoder always knows whether it's reading 
 ## A worked example
 
 ```text
-"cat"           -> [ 0x83, 'c', 'a', 't' ]
-    bytes count ->     ↑    1    2    3 ↴
+"cat"           → [ 0x83, 'c', 'a', 't' ]
+    bytes count →     ↑    1    2    3 ↴
                      0x83 = 0x80 +   <- 3  (a 3-byte string)
-"dog"           -> [ 0x83, 'd', 'o', 'g' ]
-    bytes count ->     ↑    1    2    3 ↴
+"dog"           → [ 0x83, 'd', 'o', 'g' ]
+    bytes count →     ↑    1    2    3 ↴
                      0x83 = 0x80 +   <- 3  (a 3-byte string)
 
-[ "cat", "dog" ] -> [ 0xc8, 0x83,'c','a','t', 0x83,'d','o','g' ]
-    bytes count  ->     ↑     1   2   3   4     5   6   7   8 ↴
+[ "cat", "dog" ] → [ 0xc8, 0x83,'c','a','t', 0x83,'d','o','g' ]
+    bytes count  →     ↑     1   2   3   4     5   6   7   8 ↴
                       0xc8 = 0xc0 +                        <- 8  (a list whose payload is 8 bytes)
 
-""  (empty string) -> [ 0x80 ]
-[]  (empty list)   -> [ 0xc0 ]
+""  (empty string) → [ 0x80 ]
+[]  (empty list)   → [ 0xc0 ]
 ```
 
 - Notice `"cat"` and `"dog"` are each encoded first, then wrapped as a list.
@@ -490,14 +614,96 @@ The prefix ranges never overlap, so a decoder always knows whether it's reading 
 ## Where RLP shows up
 
 - **Transactions** — legacy Ethereum transactions are RLP-encoded, then hashed and signed. The tx hash you see on Etherscan is `keccak256(RLP(tx))`.
+
+<div v-if="$nav.clicks == 1">
+
+- Type 0 (legacy) tx: $RLP([nonce, gasPrice, gasLimit, to, value, data, v, r, s])$
+  - Where $v$ is signature recovery ID / chain ID, $r$ is signature value, and $s$ is signature value
+- Type 1 (EIP-2930) tx: $01_{16} \parallel RLP([chainId, nonce, gasPrice, gasLimit, to, value, data, accessList, yParity, r, s])$
+- Type 2 (EIP-2930) tx: $02_{16} \parallel RLP([chainId, nonce, maxPriorityFeePerGas, maxFeePerGas, gasLimit,\\ to, value, data, accessList, Yparity, r, s])$
+
+</div>
+<div v-click="2">
+
 - **Blocks & headers** — the block header fields are RLP-encoded before hashing.
+
+</div>
+<div v-click="3">
+
 - **State trie nodes** — the Merkle-Patricia trie from the last section stores RLP-encoded nodes.
+
+</div>
+
+<div v-click="4">
 
 So RLP sits *underneath* the signatures, hashes, and Merkle roots we just covered: it's the byte layer they all operate on.
 
-<div class="mt-4 opacity-70">
+</div>
 
-Newer typed transactions (EIP-2718) prepend a type byte, but the payload is still RLP.
+---
+layout: section
+---
+
+# 6. The P2P protocol
+
+No server, no single point of failure
+
+---
+
+## Centralised vs decentralised vs distributed
+
+```mermaid
+flowchart TB
+  subgraph Centralised
+    C((hub)) --- c1(( )) & c2(( )) & c3(( ))
+  end
+  subgraph Distributed
+    d1(( )) --- d2(( )) --- d3(( )) --- d4(( )) --- d1
+    d2 --- d4
+  end
+```
+
+- **Centralised** — one hub. Kill it and the network dies. One point of failure.
+- **Distributed / P2P** — every node connects to peers. No hub to attack, censor, or switch off.
+
+Fewer points of failure = harder to stop. That is the whole point.
+
+---
+
+## What the P2P layer actually does
+
+- **Gossip** — a node tells its peers about new transactions and blocks; they tell *their* peers. Data floods the network in seconds.
+- **Peer discovery** — nodes find each other without a central directory.
+  - **Node id** ensures that a node does not talk to itself and asks the same things to the same other nodes.
+- **No trust in any single peer** — you verify everything you receive (signatures, hashes, Merkle proofs) rather than trusting the sender.
+
+The network merges **storage and communication**: the data lives wherever there is connectivity, not on one server you connect *to*.
+
+---
+
+## Putting it together
+
+```mermaid
+flowchart LR
+  TX[Signed tx<br/>+ signature] -->|gossip| N1[Node]
+  N1 -->|gossip| N2[Node]
+  N1 -->|gossip| N3[Node]
+  N2 --> BLK[Block<br/>Merkle root + prev hash]
+  N3 --> BLK
+  BLK -->|gossip| ALL[(All nodes<br/>replicate)]
+```
+
+- **RLP** encodes all data.
+- **Signatures** authorise each transaction.
+- **Hashes** link blocks and make tampering evident.
+- **Merkle roots** commit to every transaction compactly.
+- **P2P** spreads it all with no central server.
+
+That combination *is* a blockchain.
+
+<div v-click="1">
+
+Oops. Consensus?
 
 </div>
 
@@ -511,6 +717,65 @@ How strangers agree which block is next
 
 ---
 
+## Double-spend problem
+
+- Digital artefacts can be copied, think photos. Send:
+  - txA: Alice sends coin to Bob, give to Bob. Bob accepts payment.
+  - txB: Alice sends coin to Carol, give to Carol. Carol accepts payment.
+- Sending a bitcoin and seeing it in a block → cannot be spent again. Fixed if B and C see the same.
+- Problem: send two $N+1$ blocks with different tx:
+  - blockA: with txA, Bob sees blockA first.
+  - blockB: with txB, Carol sees blockB first.
+- How to do?
+
+---
+
+## Attack example
+
+- Bob sees blockA, accepts payment from Alice, sends goods.
+
+<div v-click="1">
+
+- Network decides blockB is the block to keep:
+  - Carol accepts payment from Alice, sends goods.
+  - Bob's payment has disappeared from the accepted world state. 💸
+  - Bob has delivered goods.
+
+</div>
+<div v-click="2">
+
+Mitigation: wait for further blocks → reorganisation less likely.
+
+</div>
+
+---
+
+## What blocks solve
+
+- A block tells what is in it.
+  - The protocol, therefore an honest node, can prevent txA and txB from being in the same block.
+  - But 2 incompatible blocks can be manufactured; unless?
+
+<div v-click="1">
+
+- Unless it is expensive to create a block.
+  - How do we make a block expensive to create? Or expensive to renege on.
+
+</div>
+<div v-click="2">
+
+- Main consensuses:
+  - Proof of work: you and your malicious cartel cannot overwhelm the hashing capacity of the honest nodes.
+  - Proof of stake: you lose part of your stake when you behave poorly.
+
+</div>
+
+<!--
+A malicious cartel would have to be able to create 2 incompatible blocks and distribute them to different parties without the honest nodes to even create one.
+-->
+
+---
+
 ## The problem consensus solves
 
 Everything so far makes tampering *detectable* — but detection isn't enough. Two honest nodes can each produce a **valid** next block at the same time.
@@ -521,7 +786,7 @@ flowchart LR
   B --> C2[Block N+1<br/>by Bob]
 ```
 
-Which one is *the* next block? Without an answer, the ledger forks and the **double-spend problem** returns: spend the same coins on each branch.
+Which one is *the* next block? Without an answer, the ledger forks and the **double-spend problem** returns: spend the same coins on each fork.
 
 Consensus is the rule that makes the whole network converge on **one** chain.
 
@@ -562,6 +827,8 @@ Since **The Merge** (Sept 2022), Ethereum secures itself with capital, not energ
 - Validators lock up **32 ETH** as a stake.
 - The protocol picks a validator to propose each block; a committee **attests** that it's valid.
 - Misbehave — equivocate or attack — and your stake is **slashed** (burned).
+  - No signing 2 blocks at height $N$.
+  - No forgetting to sign.
 
 Honesty is the profitable strategy; attacking means destroying your own money. Same goal as PoW, a fraction of the energy.
 
@@ -569,8 +836,8 @@ Honesty is the profitable strategy; attacking means destroying your own money. S
 
 ## Finality & eventual consistency
 
-- When a fork happens, the fork-choice rule picks a winner and the network **converges** — this is *eventual* consistency.
-- A transaction gets safer the more blocks are built on top of it (confirmations).
+- When a fork happens in PoW, the fork-choice rule picks a winner and the network **converges** — this is *eventual* consistency.
+- A transaction gets safer the more blocks are built on top of it (aka confirmations).
 - PoS adds **finality**: once a supermajority attests, reverting would cost attackers a large share of all staked ETH — so it's treated as irreversible.
 
 This is why we say a blockchain is a log *"strangers eventually agree on, without a central authority."* Consensus is the "eventually agree" part.
@@ -583,6 +850,8 @@ layout: center
 
 The five primitives and what each buys you:
 
+<div style="font-size:0.6em;">
+
 | Primitive | Guarantee |
 | --------- | --------- |
 | Hash function | tamper-evidence + linking |
@@ -592,6 +861,10 @@ The five primitives and what each buys you:
 | P2P protocol | no single point of failure |
 | RLP encoding | deterministic bytes to hash & sign |
 | Consensus (PoW/PoS) | one agreed chain, no central authority |
+
+</div>
+
+A **transaction** is where these meet: a signed, RLP-encoded, atomic event that P2P spreads, Merkle roots commit to, and consensus makes final.
 
 Consensus ties them together into one agreed chain. Next lesson we build *on* this foundation — that's where Ethereum comes in.
 
@@ -606,5 +879,6 @@ Pick any file on your machine.
 1. Hash it with `sha256sum` (or `shasum -a 256`).
 2. Change one character and hash it again. Watch the avalanche.
 3. Ask yourself: *if a block header commits to a Merkle root, why can't anyone quietly edit an old transaction?*
+4. Search for the zoo of consensuses.
 
 Bring your answer to **Lesson 2 — Why Ethereum**.
