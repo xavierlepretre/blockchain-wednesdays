@@ -869,6 +869,328 @@ A **transaction** is where these meet: a signed, RLP-encoded, atomic event that 
 Consensus ties them together into one agreed chain. Next lesson we build *on* this foundation — that's where Ethereum comes in.
 
 ---
+layout: section
+---
+
+# 8. UTXO / Account model
+
+How state is stored
+
+---
+
+## The statement: *Alice has 1 Coin*
+
+A blockchain is a replicated state machine.<br/>
+How is the state stored? Blockchains split along [2 models](https://www.alchemy.com/docs/utxo-vs-account-models):
+
+- Unspent transaction output model, aka UTXO. Closest analogy: the bank note.
+  - Bitcoin, Litecoin, Dogecoin, Corda, Cardano.
+  - Let's expand your horizon.
+- Account model. Closest analogy: the bank account.
+  - Ethereum, Solana, Ripple
+  - You will deal with it a lot.
+
+---
+
+## UTXO - Anatomy
+
+```mermaid
+graph LR
+  subgraph UTXO
+    S[Statement]
+    UM[Unlock mechanism]
+  end
+```
+
+<div v-click="1">
+
+- If a bank note: *This is 1 dollar* // *Unlocked by bearer*.
+  - Here bank note is not destroyed.
+
+</div>
+<div v-click="2">
+
+- If Bitcoin: *This is 1* // *Unlocked by Alice signing this hash*.
+  - Here unspent output becomes spent, aka is destroyed.
+
+</div>
+<div v-click="3">
+
+- If Corda: *Alice accepts selling to Bob her share 0x1234 of 0x5678 for at least 4321 of token 0x90ab* // *Unlocked by Alice signing this hash and the transaction satisfies the smart contract governing the transitions of sale-acceptance-states*.
+  - Here unspent output becomes spent, aka is destroyed.
+
+</div>
+
+---
+
+## UTXO - Transaction
+
+Alice sends 0.6 BTC to Bob
+
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 10
+---
+graph LR
+  UTXO1["UTXO 1: 0.5 BTC<br/>Signed by Alice"] 
+  UTXO2["UTXO 2: 0.3 BTC<br/>Signed by Alice"]
+  TX["Bitcoin Tx"]
+        
+  %% Inputs
+  UTXO1 -->|Spent as Input 0| TX
+  UTXO2 -->|Spent as Input 1| TX
+  %% Outputs
+  TX -->|Output 0| UTXO3["UTXO 3: 0.6 BTC<br/>Signable by Bob"]
+  TX -->|Output 1| UTXO4["UTXO 4: 0.19 BTC<br/>Signable by Alice"]
+  TX -.->|Missing difference| Fee["What happens here?<br>0.01 BTC"]
+   
+  style UTXO1 fill:#f9f,stroke:#333,stroke-width:2px
+  style UTXO2 fill:#f9f,stroke:#333,stroke-width:2px
+  style UTXO3 fill:#bbf,stroke:#333,stroke-width:2px
+  style UTXO4 fill:#bbf,stroke:#333,stroke-width:2px
+  style Fee fill:#ddd,stroke:#333,stroke-dasharray: 5 5
+  style TX fill:#f96,stroke:#333,stroke-width:2px
+```
+
+The protocol ensures that $sumSpent = sumCreated$<br/>
+<span v-click="1">
+Note the absence of blocks.<br/>
+</span>
+<span v-click="2">
+The fee is the crumb that was purposely omitted by the transaction creator.
+</span>
+
+---
+
+# UTXO - Transaction when put into blocks
+
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 20
+---
+graph LR
+    subgraph "Block X < N"
+        UTXO1["UTXO 1: 0.5 BTC<br/>Signable by Alice"] 
+    end
+
+    subgraph "Block Y < N"
+        UTXO2["UTXO 2: 0.3 BTC<br/>Signable by Alice"]
+    end
+
+    subgraph Block N 
+        TX["Bitcoin Transaction<br>(Total: 0.8 BTC)"]
+        
+        %% Inputs
+        S01["UTXO 1's<br/>Alice Signature"] -->|Input 1| TX
+        UTXO1 -->|Spent by<br/>Signature| S01
+        S02["UTXO 2's<br/>Alice Signature"] -->|Input 2| TX
+        UTXO2 -->|Spent by<br/>Signature| S02
+        
+        %% Outputs
+        TX -->|Output 0| UTXO3["UTXO 3: 0.6 BTC<br/>Signable by Bob"]
+        TX -->|Output 1| UTXO4["UTXO 4: 0.19 BTC<br/>Signable by Alice"]
+        Th[Thin air] -->|Fee| Fee["UTXO 5: 0.01 BTC<br/>Signable by Miner"]
+    end
+
+    style UTXO1 fill:#f9f,stroke:#333,stroke-width:2px
+    style UTXO2 fill:#f9f,stroke:#333,stroke-width:2px
+    style UTXO3 fill:#bbf,stroke:#333,stroke-width:2px
+    style UTXO4 fill:#bbf,stroke:#333,stroke-width:2px
+    style Fee fill:#ddd,stroke:#333,stroke-dasharray: 5 5
+    style TX fill:#f96,stroke:#333,stroke-width:2px
+```
+
+The unspent output may even come from the same block.<br/>
+Notice only Alice signed both inputs.
+
+---
+
+## UTXO - Mixer
+
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 20
+    rankSpacing: 20
+---
+graph LR
+  UTXO1["0.5 BTC Signed by Alice1"] 
+  UTXO2["0.5 BTC Signed by Bob1"]
+  UTXO3["0.5 BTC Signed by Carol1"]
+  TX["Bitcoin Tx"]
+        
+  %% Inputs
+  UTXO1 --> TX
+  UTXO2 --> TX
+  UTXO3 --> TX
+  %% Outputs
+  TX --> UTXO4["0.495 BTC Signable by Alice2"]
+  TX --> UTXO5["0.495 BTC Signable by Bob2"]
+  TX --> UTXO6["0.495 BTC Signable by Carol2"]
+   
+  style UTXO1 fill:#f9f,stroke:#333,stroke-width:2px
+  style UTXO2 fill:#f9f,stroke:#333,stroke-width:2px
+  style UTXO3 fill:#f9f,stroke:#333,stroke-width:2px
+  style UTXO4 fill:#bbf,stroke:#333,stroke-width:2px
+  style UTXO5 fill:#bbf,stroke:#333,stroke-width:2px
+  style UTXO6 fill:#bbf,stroke:#333,stroke-width:2px
+  style TX fill:#f96,stroke:#333,stroke-width:2px
+```
+
+Who's who? 😷<br/>
+It needs coordination to collect signatures from separate parties.
+
+---
+
+## UTXO - Corda example, Alice & Bob trade
+
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 10
+    rankSpacing: 40
+---
+graph LR
+  UTXO1["Ali accepts to sell<br/>share 0x01 of 0x02<br/>for 400 tokens of 0x03"] 
+  UTXO2["Ali owns share 0x01 of 0x02"]
+  UTXO3["Bob owns 500 tokens 0x03"]
+  UTXO4["Bob accepts to buy<br/>share 0x01 of 0x02<br/>for 400 tokens of 0x03"] 
+  TX["Corda Tx"]
+        
+  %% Inputs
+  UTXO1 --> TX
+  UTXO2 --> TX
+  UTXO3 --> TX
+  UTXO4 --> TX
+  %% Outputs
+  TX --> UTXO5["Ali owns<br/>400 tokens 0x03"]
+  TX --> UTXO6["Bob owns<br/>share 0x01 of 0x02"]
+  TX --> UTXO7["Bob owns<br/>100 tokens 0x03"]
+   
+  style UTXO1 fill:#f9f,stroke:#333,stroke-width:2px
+  style UTXO2 fill:#f9f,stroke:#333,stroke-width:2px
+  style UTXO3 fill:#f9f,stroke:#333,stroke-width:2px
+  style UTXO4 fill:#f9f,stroke:#333,stroke-width:2px
+  style UTXO5 fill:#bbf,stroke:#333,stroke-width:2px
+  style UTXO6 fill:#bbf,stroke:#333,stroke-width:2px
+  style UTXO7 fill:#bbf,stroke:#333,stroke-width:2px
+  style TX fill:#f96,stroke:#333,stroke-width:2px
+```
+
+Coordination is operated by *flows*. The *accept* state is created by hand, and consumed in automation.<br/>
+Allows requesting signature from recipient, to avoid dumping onto unsuspecting victims.
+
+<!--
+- Sometimes receiving something toxic can be bad, or be a tax event.
+-->
+
+---
+
+## Account model - Anatomy
+
+- ETH balance
+  | Owner | ETH balance |
+  | -------- | --------- |
+  | Alice | 1 |
+  | Bob | 2 |
+
+<div v-if="$nav.clicks == 1">
+
+- 0x01 Token
+  | Owner | 0x01 balance |
+  | -------- | --------- |
+  | Alice | 1.2 |
+  | Bob | 1 |
+
+</div>
+<div v-click="2">
+
+- Accepts to let *spender* spend 0x01 Token
+  | Owner | Spender | 0x01 allowance |
+  | -------- | --------- | --------- |
+  | Alice | Carol | 10 |
+  | Bob | Dave | 100 |
+
+</div>
+
+---
+
+## Account model - Transaction
+
+Contains:
+
+- From: Alice
+- To: Token 0x01 smart contract
+- CallData: 'please send 1 token to Bob'
+- Signature: by Alice
+
+<div v-click="1">
+
+Notice:
+
+- No mention of Alice's balance.
+- An *ask*, no assured outcome.
+
+</div>
+
+---
+
+## Account model - Transaction when put into 1 block
+
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 20
+---
+graph LR
+  STATEIN["State before Tx:
+  - Alice has 2 tokens
+  - Bob has 1 token"] 
+  STATEOUT["State after Tx:
+  - Alice has 1 token
+  - Bob has 2 tokens"] 
+  BALIN["ETH balances before Tx:
+  - Alice has 0.5 ETH"]
+
+  subgraph TX[Ethereum Tx]
+    DATAIN["Alice: please send 1 token to Bob"]
+  end
+
+  subgraph EVM
+    SC["Token 0x01<br/>smart contract
+    - Check balance
+    - do + & -"]
+  end
+
+  %% Inputs
+  STATEIN -->|Input state| EVM
+  DATAIN -->|Input data| SC
+  EVM -->|Output state| STATEOUT
+  EVM -->|Emission| RECEIPT["Receipt, log"]
+  EVM -.->|Compute<br/>metered| GAS["Gas calculation"]
+  BALIN --->|Input state| GAS
+  GAS -->|Output state| BALOUT
+
+  BALOUT["ETH balances after Tx:
+  - Alice has 0.4 ETH
+  - Miner has 0.1 ETH"]
+   
+  style DATAIN fill:#f9f,stroke:#333,stroke-width:2px
+  style TX fill:#f96,stroke:#333,stroke-width:2px
+```
+
+- Notice how state is changed during the transaction.
+- The smart contract code decides what changes.
+- The EVM itself has inputs and outputs.
+
+---
 layout: center
 ---
 
