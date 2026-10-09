@@ -19,13 +19,13 @@ Lesson 2 · Ethereum & Solidity for developers
 
 ## You already know most of these terms
 
-A blockchain is a **replicated state machine**.
+A blockchain is a **replicated state machine**, a giant graph linked by hashes.
 
 - **State** — balances and contract storage
 - **Transition** — a signed transaction
 - **Replication** — every node re-executes and must agree
 
-The new part is *why strangers agree without a central authority.*
+The new part is *why strangers agree without a central authority*.
 
 ---
 
@@ -37,6 +37,8 @@ Two kinds:
 - **Contract account** — controlled by its code. That's a program living on-chain.
 
 Both have an address and a balance.
+
+Deploying a smart contract does **not** give you implicit rights to its balance.
 
 ---
 
@@ -61,7 +63,7 @@ flowchart LR
 
 Signed by your key → executed by everyone → agreed result becomes the new state.
 
-Mempool is the waiting room for signed transactions not yet in a block.
+Mempool is the waiting room for signed transactions not yet in a block. It is public, everyone sees your tx before it goes in a block. Unless, you use a dark pool.
 
 ---
 
@@ -84,12 +86,12 @@ Implementation details:
 
 ### A shared computer
 
-- **One machine, many operators** — every node runs the *same* EVM over the *same* transactions and lands on the *same* state. Thousands of computers, one logical machine.
+- **One machine, many operators** — every node runs the *same* EVM over the *same* transactions and lands on the *same* state. Thousands of computers, one logical machine. EVMs have versions.
 - **Shared state is the hard disk** — contract storage is a global, persistent memory that any transaction can read or write to. Your program's data outlives your session and is visible to everyone.
 - **Anyone can submit a job** — a signed transaction is a program invocation. No login, no server to provision; you just pay gas.
 - **No owner, no off switch** — no single operator can pause it, censor you, or change your data. Agreement replaces administration.
 
-The catch: because *everyone* re-runs *your* code, compute is scarce and metered. That's why gas exists.
+The catch: because *everyone* re-runs *your* code, compute is scarce and metered. That's why gas exists. And why everyone can find a bug.
 
 ---
 

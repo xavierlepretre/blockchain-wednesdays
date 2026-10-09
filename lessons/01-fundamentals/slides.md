@@ -964,7 +964,7 @@ The fee is the crumb that was purposely omitted by the transaction creator.
 
 ---
 
-# UTXO - Transaction when put into blocks
+## UTXO - Transaction when put into blocks
 
 ```mermaid
 ---
@@ -1189,6 +1189,76 @@ graph LR
 - Notice how state is changed during the transaction.
 - The smart contract code decides what changes.
 - The EVM itself has inputs and outputs.
+
+---
+layout: section
+---
+
+# 9. Transaction fees
+
+Free as speech, not as beer
+
+---
+
+## Running computers, writing to disk, using the network
+
+Constraints:
+
+- Hundreds of computers running identical operations.
+- To increase participation, *regular* computers should be able to run.
+
+Outcome:
+
+- Enforce limit on capacity, loosely called **blockspace**.
+  - Bitcoin: block size
+  - Ethereum: [gas limit](https://ycharts.com/indicators/ethereum_average_gas_limit)
+- What is constrained can be priced. Auctioned even: ⚖️
+  - How much does a user want their tx to be in the next block, really?
+  - How much does a validator want to collect the fee on a given tx?
+- Bitcoin let's a tx add a crumb that the miner can collect.
+
+<!--
+- What counts as regular is subjective.
+-->
+
+---
+
+## Gas
+
+Ethereum separates:
+
+- Computation effort: `gas` / `totalGas`
+- Price per unit of effort: `gasPrice` / gas per wei/ETH
+
+Computation [effort](https://ethereum.org/developers/docs/evm/opcodes/):
+
+- `ADD`: `3`, `MUL`: `5`, `PUSH`: `2` or `3`
+- `MSTORE`: `(new_mem_size_words ^ 2 // 512) + (3 * new_mem_size_words) - Cmem(old_state)`
+- `KECCAK256`: `30 + 6 * data_size_words + mem_expansion_cost`
+- `SSTORE`: more than `2_300`, up to `20_000`. But also has gas refund. 🙃
+
+---
+
+## Gas reflections
+
+- You pay for what you use.
+- Caller decides max gas ready to consume.
+- Stops runaway loops when caller's max gas is expended.
+- A single price for a combo of disk, cpu, memory → it is as much an art as a science.
+
+---
+
+## Gas price reflections
+
+- Caller decides max gas price to pay.
+- Protocol defines floor price. If congestion, price ↗️, if free space, price ↘️.
+  - Floor price is burned: macro incentive to slow usage when congestion.
+- Gas priority fee is collected by validator: incentive to get ahead of others.
+
+Attack vector:
+
+- On some tx, you may lose if another tx executes before yours. Think automated exchange.
+  - Your tx on mempool, attacker sends interstitial tx with higher priority fee.
 
 ---
 layout: center
