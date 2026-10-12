@@ -248,7 +248,7 @@ input                0x6080604052348015600e575f5ffd5b5....
 
 You can see:
 
-- How much gas was **allowed** to be consumed, at what max price -> max Eth used.
+- How much gas was **allowed** to be consumed, at what max price → max Eth used.
 - No info about smart contract address.
 
 </div>
@@ -561,7 +561,7 @@ cast call --block 1 $counterInstance "number()(uint256)"  # block 1
 <div v-click="3">
 
 - Reminder:
-  - The transaction is authoritative, and has to be coded so that it is -> event.
+  - The transaction is authoritative, and has to be coded so that it is → event.
   - The value of counter at a block is the value after all transactions have been executed.
 
 </div>

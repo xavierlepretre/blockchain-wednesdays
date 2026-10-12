@@ -40,7 +40,7 @@ contract Escrow {
     // --- Modifiers -----------------------------------------------------------
 
     modifier onlyOwner() {
-        if (msg.sender != owner) revert NotOwner();
+        if (msg.sender != owner) revert NotOwner(owner);
         _; // The rest of the other modifiers and the function call
     }
 

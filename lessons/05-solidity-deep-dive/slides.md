@@ -566,7 +566,7 @@ contract Escrow {
 </div>
 <div v-click="2">
 
-- Remember the function selector? No, or an unknown, selector -> `fallback` or `receive`.
+- Remember the function selector? No, or an unknown, selector → `fallback` or `receive`.
 - Pros and cons?
 
 </div>
@@ -919,7 +919,7 @@ contract Escrow {
 
 <div v-click="2">
 
-- Cannot loop through a mapping. Should loop through an array only when you know what you are doing. Why not here? -> $O(n)$.
+- Cannot loop through a mapping. Should loop through an array only when you know what you are doing. Why not here? → $O(n)$.
 
 </div>
 <div v-click="3">
