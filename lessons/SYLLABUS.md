@@ -47,13 +47,13 @@ Complete [`PREREQS.md`](./PREREQS.md) **before Lesson 4**: a fresh MetaMask wall
 
 **Tool focus:** — · **Mode:** theory-forward, no toolchain
 
-Assemble the primitives a blockchain is made of, *before* touching Ethereum: cryptographic hashes, public-key cryptography, digital signatures, Merkle trees, the P2P protocol, RLP encoding, and consensus. The throughline is tamper-evidence — how a chain of hashes, signed transactions, and Merkle roots makes an append-only log — capped by consensus, which lets strangers agree on one chain without a central authority.
+Assemble the primitives a blockchain is made of, *before* touching Ethereum: cryptographic hashes (and the Proof-of-Work mining game they enable), public-key cryptography, digital signatures, what a transaction *is*, Merkle trees, RLP encoding, the P2P protocol, and consensus. The throughline is tamper-evidence — how a chain of hashes, signed transactions, and Merkle roots makes an append-only log — capped by consensus, which lets strangers agree on one chain without a central authority. The lesson closes with how shared state is actually stored (UTXO vs account model) and why using the network costs gas.
 
-**Outcomes** — explain what a hash guarantees and why blocks link via the previous hash; describe a key pair and how an address derives from a public key; explain how a signature authenticates without revealing the secret; describe a Merkle proof and why it costs only `log(n)` hashes; contrast centralised/decentralised/distributed topologies and the role of P2P gossip; explain why structured data is RLP-encoded before hashing/signing; and explain why open networks need consensus, how Sybil resistance works, and the difference between Proof of Work and Proof of Stake.
+**Outcomes** — explain what a hash guarantees and why blocks link via the previous hash; explain the Proof-of-Work mining game (nonce, target, difficulty) and why it's expensive to produce yet cheap to verify; describe a key pair and how an address derives from a public key; explain how a signature authenticates without revealing the secret; define a transaction as an atomic, signature-authorised, state-changing event; describe a Merkle proof and why it costs only `log(n)` hashes; explain why structured data is RLP-encoded before hashing/signing; contrast centralised/decentralised/distributed topologies and the role of P2P gossip; explain why open networks need consensus, how Sybil resistance works, and the difference between Proof of Work and Proof of Stake; contrast the UTXO model (Bitcoin, Corda) with the account model (Ethereum); and explain why blockspace is scarce and what gas and gas price meter.
 
 **Practice:** hash a file with `sha256sum`, change one character, and watch the digest change completely.
 
-**Take-home:** confirm the avalanche effect on a file of your own, and answer *"if a block header commits to a Merkle root, why can't anyone quietly edit an old transaction?"*
+**Take-home:** confirm the avalanche effect on a file of your own, answer *"if a block header commits to a Merkle root, why can't anyone quietly edit an old transaction?"*, and go search for the "zoo" of consensus mechanisms beyond PoW and PoS.
 
 ## Lesson 2 — What is Ethereum, and the mental model
 
