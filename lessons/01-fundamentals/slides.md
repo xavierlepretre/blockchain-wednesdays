@@ -144,32 +144,19 @@ You will meet `keccak256(...)` constantly in Ethereum & Solidity — for mapping
 
 <div v-if="$nav.clicks == 0">
 
-  ```mermaid
-  flowchart LR
-    B1[Block N<br/>prev: a1b2<br/>hash: c3d4] --> B0[Block N-1<br/>hash: a1b2]
-    B2[Block N+1<br/>prev: c3d4<br/>hash: e5f6] --> B1
-  ```
+![Standard](./media/blocks-01-chain.svg)
 
 </div>
 <div v-if="$nav.clicks == 1">
 
-  ```mermaid
-  flowchart LR
-    B1[Block N<br/>prev: a1b2<br/>hash: c3d4] --> B0[Block N-1<br/>hash: a1b2]
-    B2[Block N+1<br/>prev: c3d4<br/>hash: e5f6] --> B1
-    B3[Block N+1<br/>prev: c3d4<br/>hash: f1a6] --> B1
-  ```
+![Fork](./media/blocks-02-fork.svg)
 
 - Vocabulary: that is a **fork**. It can happen, honestly or maliciously.
 
 </div>
 <div v-if="$nav.clicks == 2">
 
-  ```mermaid
-  flowchart LR
-    B1[Block N<br/>prev: a1b2<br/>hash: c3d4] --> B0[Block N-1<br/>hash: a1b2]
-    B2[Block N+1<br/>prev: c3d4<br/>hash: e5f6] --> B1
-  ```
+![Settled](./media/blocks-03-settled.svg)
 
 </div>
 
