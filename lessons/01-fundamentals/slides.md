@@ -142,38 +142,77 @@ You will meet `keccak256(...)` constantly in Ethereum & Solidity — for mapping
 
 - **Linking blocks** — each block stores the hash of the previous block. Change an old block and every later hash breaks. That is the "chain."
 
-<div class="relative" style="min-height: 220px">
-  <transition name="blocks-fade">
-    <div v-if="$nav.clicks == 0" key="chain" class="absolute inset-0">
+<!-- Single morphing SVG: chain (click 0) -> fork (click 1) -> settled (click 2). -->
+<!-- N-1 and N are always present; only the right-hand successor(s) morph. -->
+<!-- Each state group cross-fades via an inline opacity transition tied to $nav.clicks. -->
 
-![Standard](./media/blocks-01-chain.svg)
+<svg viewBox="-1 -1 602 214" width="602" height="218" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, sans-serif" style="width: 100%; max-width: 602px; height: auto; display: block; margin: 0 auto">
+  <defs>
+    <marker id="arrow-morph" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b" />
+    </marker>
+  </defs>
 
-</div>
-    <div v-else-if="$nav.clicks == 1" key="fork" class="absolute inset-0">
+  <!-- shared arrow: N-1 <- N (always visible) -->
+  <path d="M210,102 L160,102" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-morph)" />
 
-![Fork](./media/blocks-02-fork.svg)
+  <!-- Block N-1 (always) -->
+  <g>
+    <rect x="0" y="62" width="160" height="80" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2" />
+    <text x="80" y="86" text-anchor="middle" style="font-size: 15px; font-weight: 700" fill="#312e81">Block N-1</text>
+    <text x="80" y="108" text-anchor="middle" style="font-size: 13px" fill="#4338ca">prev: ...</text>
+    <text x="80" y="128" text-anchor="middle" style="font-size: 13px" fill="#4338ca">hash: a1b2</text>
+  </g>
+
+  <!-- Block N (always) -->
+  <g>
+    <rect x="210" y="62" width="160" height="80" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2" />
+    <text x="290" y="86" text-anchor="middle" style="font-size: 15px; font-weight: 700" fill="#312e81">Block N</text>
+    <text x="290" y="108" text-anchor="middle" style="font-size: 13px" fill="#4338ca">prev: a1b2</text>
+    <text x="290" y="128" text-anchor="middle" style="font-size: 13px" fill="#4338ca">hash: c3d4</text>
+  </g>
+
+  <!-- STATE: chain (single successor), shown on click 0 only -->
+  <g :style="{ opacity: $nav.clicks === 0 ? 1 : 0, transition: 'opacity 400ms ease', pointerEvents: 'none' }">
+    <path d="M420,102 L370,102" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-morph)" />
+    <rect x="420" y="62" width="160" height="80" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2" />
+    <text x="500" y="86" text-anchor="middle" style="font-size: 15px; font-weight: 700" fill="#312e81">Block N+1</text>
+    <text x="500" y="108" text-anchor="middle" style="font-size: 13px" fill="#4338ca">prev: c3d4</text>
+    <text x="500" y="128" text-anchor="middle" style="font-size: 13px" fill="#4338ca">hash: e5f6</text>
+  </g>
+
+  <!-- STATE: fork (two competing successors), shown on click 1 only -->
+  <g :style="{ opacity: $nav.clicks === 1 ? 1 : 0, transition: 'opacity 400ms ease', pointerEvents: 'none' }">
+    <!-- arrows from N to each branch -->
+    <path d="M440,42 L390,92" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-morph)" />
+    <path d="M440,182 L390,112" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-morph)" />
+    <!-- branch A (green, up) -->
+    <rect x="440" y="2" width="160" height="80" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2" />
+    <text x="520" y="26" text-anchor="middle" style="font-size: 15px; font-weight: 700" fill="#065f46">Block N+1</text>
+    <text x="520" y="48" text-anchor="middle" style="font-size: 13px" fill="#047857">prev: c3d4</text>
+    <text x="520" y="68" text-anchor="middle" style="font-size: 13px" fill="#047857">hash: e5f6</text>
+    <!-- branch B (amber, down — the fork) -->
+    <rect x="440" y="134" width="160" height="80" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="2" />
+    <text x="520" y="158" text-anchor="middle" style="font-size: 15px; font-weight: 700" fill="#9a3412">Block N+1</text>
+    <text x="520" y="180" text-anchor="middle" style="font-size: 13px" fill="#b45309">prev: c3d4</text>
+    <text x="520" y="200" text-anchor="middle" style="font-size: 13px" fill="#b45309">hash: f1a6</text>
+  </g>
+
+  <!-- STATE: settled (one winning successor), shown on click 2+ -->
+  <g :style="{ opacity: $nav.clicks >= 2 ? 1 : 0, transition: 'opacity 400ms ease', pointerEvents: 'none' }">
+    <path d="M420,102 L370,102" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-morph)" />
+    <rect x="420" y="62" width="160" height="80" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2" />
+    <text x="500" y="86" text-anchor="middle" style="font-size: 15px; font-weight: 700" fill="#312e81">Block N+1</text>
+    <text x="500" y="108" text-anchor="middle" style="font-size: 13px" fill="#4338ca">prev: c3d4</text>
+    <text x="500" y="128" text-anchor="middle" style="font-size: 13px" fill="#4338ca">hash: e5f6</text>
+  </g>
+</svg>
+
+<div v-if="$nav.clicks == 1" class="mt-2">
 
 - Vocabulary: that is a **fork**. It can happen, honestly or maliciously.
 
 </div>
-    <div v-else key="settled" class="absolute inset-0">
-
-![Settled](./media/blocks-03-settled.svg)
-
-</div>
-  </transition>
-</div>
-
-<style>
-.blocks-fade-enter-active,
-.blocks-fade-leave-active {
-  transition: opacity 0.4s ease;
-}
-.blocks-fade-enter-from,
-.blocks-fade-leave-to {
-  opacity: 0;
-}
-</style>
 
 <div v-click="3">
 
