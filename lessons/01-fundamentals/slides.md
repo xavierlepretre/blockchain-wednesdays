@@ -142,25 +142,40 @@ You will meet `keccak256(...)` constantly in Ethereum & Solidity — for mapping
 
 - **Linking blocks** — each block stores the hash of the previous block. Change an old block and every later hash breaks. That is the "chain."
 
-<div v-if="$nav.clicks == 0">
+<div class="relative" style="min-height: 220px">
+  <transition name="blocks-fade">
+    <div v-if="$nav.clicks == 0" key="chain" class="absolute inset-0">
 
 ![Standard](./media/blocks-01-chain.svg)
 
 </div>
-<div v-if="$nav.clicks == 1">
+    <div v-else-if="$nav.clicks == 1" key="fork" class="absolute inset-0">
 
 ![Fork](./media/blocks-02-fork.svg)
 
 - Vocabulary: that is a **fork**. It can happen, honestly or maliciously.
 
 </div>
-<div v-if="$nav.clicks == 2">
+    <div v-else key="settled" class="absolute inset-0">
 
 ![Settled](./media/blocks-03-settled.svg)
 
 </div>
+  </transition>
+</div>
 
-<div v-click="2">
+<style>
+.blocks-fade-enter-active,
+.blocks-fade-leave-active {
+  transition: opacity 0.4s ease;
+}
+.blocks-fade-enter-from,
+.blocks-fade-leave-to {
+  opacity: 0;
+}
+</style>
+
+<div v-click="3">
 
 - **Content addressing** — refer to data by its hash instead of its location. IPFS, Git, and BitTorrent magnet links all do this.
 - **Storage mapping** - pick a storage location that makes collisions unlikely.
