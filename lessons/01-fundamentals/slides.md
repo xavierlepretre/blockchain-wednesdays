@@ -18,277 +18,112 @@ Lesson 1 · Ethereum & Solidity for developers
 
 ---
 
-## Why this lesson exists
+# Why this lesson exists
+
+<v-click>
 
 Before we touch Ethereum, we assemble the primitives a blockchain is made of.
 
+</v-click>
+<v-click>
+
 - **Hash functions** — tamper-evident fingerprints
+
+</v-click>
+<v-click>
+
 - **Public-key cryptography** — identity without a central registrar
-- **Digital signatures** — authenticate without revealing the secret
+
+</v-click>
+<v-click>
+
+- **Digital signatures** — approve documents, authenticate without revealing the secret key
+
+</v-click>
+<v-click>
+
 - **Merkle trees** — prove one item belongs to a huge set, cheaply
+
+</v-click>
+<v-click>
+
 - **RLP** - deterministic encoding for Ethereum
+
+</v-click>
+<v-click>
+
 - **P2P networking** — no server, no single point of failure
+
+</v-click>
+<v-click>
 
 A blockchain is not one invention. It is these old, well-understood pieces combined in a new way.
 
+</v-click>
+
+<!--
+- The invention of blockchain did not happen out of thin air.
+- It is the result of a multitude of inventions that were combined together into a new form.
+- Knowing them will help you intuit instead of second-guess.
+- [click] These inventions happened over the years, decades even, and here is the important subset.
+- You know functions.
+- You have seen them for a long time.
+- [click] Hash functions are a particular set of functions.
+- They allow you prove, for instance, that 2 copies are identical.
+- All without disclosing the potentially-large or confidential content.
+- [click] Then, we have cryptography.
+- You already have some concepts about it, for instance when you use HTTPS.
+- Here we will be looking into some detail as to how it is used for signatures.
+- And in effect act as a proto identity.
+- [click] With this cryptography, we can then use it to sign documents.
+- This means that we put our stamp of approval on them.
+- And in particular, if this document is a transaction, i.e. a call to action, then this action is understood to be approved, endorsed.
+- [click] We will also look at a specific use of hash functions.
+- Where we create a tree all linked by hash.
+- Which will be useful to prove belonging.
+- [click] Then we will look at something a little bit close to the metal.
+- That is: how do we encode something in a deterministic way so that different machines can reproduce the same things now and forever.
+- [click] We will have a quick look at peer-to-peer networking which relies on no central authority.
+- [click] So there you have it a blockchain is a combination of previous inventions.
+-->
+
+---
+clicks: 7
 ---
 
-## The one-sentence definition
+# The one-sentence definition
 
-A blockchain is an **append-only, replicated log** that strangers agree on **without a central authority**.
+A blockchain is an **append-only, replicated log**, shaped as a giant hash-graph, that strangers agree on **without a central authority**.
+
+<v-clicks>
 
 Each of today's primitives answers one question that definition raises:
 
+</v-clicks>
+<v-clicks>
+
 | Question | Primitive |
 | -------- | --------- |
-| How do we detect tampering? | **Hashes** |
-| How do we know who did what? | **Keys + signatures** |
-| How do identify identical content? | **RLP encoding** |
-| How do we prove membership cheaply? | **Merkle trees** |
-| How does the log spread with no server? | **P2P protocol** |
+| How do we detect tampering? | <span v-if="$clicks >= 3">**Hashes**</span> |
+| How do we know who did what? | <span v-if="$clicks >= 4">**Keys + signatures**</span> |
+| How do encode identical content? | <span v-if="$clicks >= 5">**RLP**</span> |
+| How do we prove membership cheaply? | <span v-if="$clicks >= 6">**Merkle trees**</span> |
+| How does the log spread with no server? | <span v-if="$clicks >= 7">**P2P protocol**</span> |
+
+</v-clicks>
+
+<!--
+- Append-only log means that we only add to it. Never modify or delete.
+- A hash graph means that all data is pointed at by its hash. No auto-incrementing `account_id`.
+- The network reaches its state by consensus.
+- There is no central authority that you trust and that tells you what the state is.
+- [click] We can review what we will learn.
+- Shout the answer.
+-->
 
 ---
-layout: section
+src: ./slides-hash.md
 ---
-
-# 1. Hash functions
-
-The tamper-evident fingerprint
-
----
-
-## What a cryptographic hash does
-
-A hash function maps any input (the *message*) to a fixed-size output (the *digest*).
-
-- **Fast** to compute in one direction.
-- **One-way** — practically impossible to recover the message from the digest.
-- **Avalanche** — the tiniest change to the input scrambles the output completely. [sha256](https://emn178.github.io/online-tools/sha256.html)
-- **Collision-resistant** — practically impossible to find two messages with the same digest.
-
-Think of it as a fingerprint: short, unique, and impossible to work backwards from.
-
-Funny artisanal hashing [video](https://www.youtube.com/watch?v=y3dqhixzGVo).
-
-It is still possible to create a reverse-lookup databases of hashes:
-
-- So it's good practice to salt your messages.
-- There are legitimate uses, like [function selector](https://ethereum.org/developers/tools/4byte) lookup.
-
----
-
-## See the avalanche effect
-
-````md magic-move
-```bash
-$ echo "The quick brown fox jumps over the lazy dog" | sha256sum
-```
-```bash
-$ echo "The quick brown fox jumps over the lazy dog" | sha256sum
-c03905fcdab297513a620ec81ed46ca44ddb62d41cbbd83eb4a5a3592be26a69 # (64 hex chars)
-```
-```bash
-$ echo "The quick brown fox jumps over the lazy dog" | sha256sum
-c03905fcdab297513a620ec81ed46ca44ddb62d41cbbd83eb4a5a3592be26a69 # (64 hex chars)
-
-# introduce a single typo: "jump" instead of "jumps"
-$ echo "The quick brown fox jump over the lazy dog" | sha256sum
-```
-```bash
-$ echo "The quick brown fox jumps over the lazy dog" | sha256sum
-c03905fcdab297513a620ec81ed46ca44ddb62d41cbbd83eb4a5a3592be26a69 # (64 hex chars)
-
-# introduce a single typo: "jump" instead of "jumps"
-$ echo "The quick brown fox jump over the lazy dog" | sha256sum
-2d9b43c2c667037f0096d5c3c4713f85024a2552521d75bb2fff4016052bd23b # (completely different)
-```
-```bash
-$ echo "The quick brown fox jumps over the lazy dog" | sha256sum
-
-# introduce a single typo: "jump" instead of "jumps"
-$ echo "The quick brown fox jump over the lazy dog" | sha256sum
-2d9b43c2c667037f0096d5c3c4713f85024a2552521d75bb2fff4016052bd23b # (completely different)
-c03905fcdab297513a620ec81ed46ca44ddb62d41cbbd83eb4a5a3592be26a69 # (64 hex chars)
-```
-````
-
-<div v-click="3">
-
-One character changed. The two digests have *nothing* in common.
-
-That is what makes a hash **tamper-evident**: change one byte anywhere, and the fingerprint no longer matches. You cannot try approximations to get to a desired message.
-
-</div>
-
----
-
-## Which hash does what
-
-- **Bitcoin** uses `SHA-256`.
-- **Ethereum** uses `Keccak-256` (often loosely called SHA-3).
-- **MD5** and **SHA-1** are broken — collisions have been found (Google's SHATTERED attack on SHA-1, 2017). Do not use them for security.
-
-<div class="mt-8 opacity-70">
-
-You will meet `keccak256(...)` constantly in Ethereum & Solidity — for mapping keys, function selectors, event topics, and commit-reveal schemes.
-
-</div>
-
----
-
-## Why hashes matter for a blockchain
-
-3 uses you will see everywhere:
-
-- **Linking blocks** — each block stores the hash of the previous block. Change an old block and every later hash breaks. That is the "chain."
-
-<!-- Single morphing SVG: chain (click 0) -> fork (click 1) -> settled (click 2). -->
-<!-- N-1 and N are always present; only the right-hand successor(s) morph. -->
-<!-- Each state group cross-fades via an inline opacity transition tied to $clicks (per-slide counter). -->
-
-<svg viewBox="-1 -1 602 214" width="602" height="218" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, sans-serif" style="width: 100%; max-width: 602px; height: auto; display: block; margin: 0 auto">
-  <defs>
-    <marker id="arrow-morph" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#64748b" />
-    </marker>
-  </defs>
-
-  <!-- shared arrow: N-1 <- N (always visible) -->
-  <path d="M210,102 L160,102" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-morph)" />
-
-  <!-- Block N-1 (always) -->
-  <g>
-    <rect x="0" y="62" width="160" height="80" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2" />
-    <text x="80" y="86" text-anchor="middle" style="font-size: 15px; font-weight: 700" fill="#312e81">Block N-1</text>
-    <text x="80" y="108" text-anchor="middle" style="font-size: 13px" fill="#4338ca">prev: ...</text>
-    <text x="80" y="128" text-anchor="middle" style="font-size: 13px" fill="#4338ca">hash: a1b2</text>
-  </g>
-
-  <!-- Block N (always) -->
-  <g>
-    <rect x="210" y="62" width="160" height="80" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2" />
-    <text x="290" y="86" text-anchor="middle" style="font-size: 15px; font-weight: 700" fill="#312e81">Block N</text>
-    <text x="290" y="108" text-anchor="middle" style="font-size: 13px" fill="#4338ca">prev: a1b2</text>
-    <text x="290" y="128" text-anchor="middle" style="font-size: 13px" fill="#4338ca">hash: c3d4</text>
-  </g>
-
-  <!-- STATE: chain (single successor), shown on click 0 only -->
-  <!--g :style="{ opacity: $clicks === 0 ? 1 : 0, transition: 'opacity 400ms ease', pointerEvents: 'none' }">
-    <path d="M420,102 L370,102" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-morph)" />
-    <rect x="420" y="62" width="160" height="80" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2" />
-    <text x="500" y="86" text-anchor="middle" style="font-size: 15px; font-weight: 700" fill="#312e81">Block N+1</text>
-    <text x="500" y="108" text-anchor="middle" style="font-size: 13px" fill="#4338ca">prev: c3d4</text>
-    <text x="500" y="128" text-anchor="middle" style="font-size: 13px" fill="#4338ca">hash: e5f6</text>
-  </g-->
-
-  <!-- STATE: fork + settle, shown from click 1 onward.
-       - branch B (amber) and the fork arrows appear only at the fork step, then fade.
-       - branch A (green) is PERSISTENT: on settle it slides down-left into the winning
-         slot and its colours fade green -> blue. Its arrow travels with it. -->
-  <g v-if="$clicks !== 0">
-    <!-- fork-only pieces: branch B (amber) + the two fork arrows. Fade out on settle. -->
-    <g :style="{ opacity: $clicks === 1 ? 1 : 0, transition: 'opacity 400ms ease', pointerEvents: 'none' }">
-      <!-- arrow N -> branch A (fork angle) -->
-      <path d="M440,42 L390,92" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-morph)" />
-      <!-- arrow N -> branch B (fork angle) -->
-      <path d="M440,182 L390,112" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-morph)" />
-      <!-- branch B (amber, loses) -->
-      <rect x="440" y="134" width="160" height="80" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="2" />
-      <text x="520" y="158" text-anchor="middle" style="font-size: 15px; font-weight: 700" fill="#9a3412">Block N+1</text>
-      <text x="520" y="180" text-anchor="middle" style="font-size: 13px" fill="#b45309">prev: c3d4</text>
-      <text x="520" y="200" text-anchor="middle" style="font-size: 13px" fill="#b45309">hash: f1a6</text>
-    </g>
-    <!-- settled arrow: horizontal N -> winner. Fades IN as the fork arrow to A fades out. -->
-    <path d="M420,102 L370,102" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-morph)"
-          :style="{ opacity: ($clicks !== 0 && $clicks !== 1) ? 1 : 0, transition: 'opacity 400ms ease' }" />
-    <!-- PERSISTENT branch A: translates down-left (fork slot -> winner slot) and recolours.
-         Fork slot rect is at (440,2); winner slot rect is at (420,62): delta = (-20, +60). -->
-    <g :style="{ transform: ($clicks !== 0 && $clicks !== 1) ? 'translate(-20px, 60px)' : 'translate(0px, 0px)', transition: 'transform 500ms ease' }">
-      <rect x="440" y="2" width="160" height="80" rx="10"
-            :style="{ fill: ($clicks !== 0 && $clicks !== 1) ? '#eef2ff' : '#ecfdf5', stroke: ($clicks !== 0 && $clicks !== 1) ? '#6366f1' : '#10b981', transition: 'fill 500ms ease, stroke 500ms ease' }"
-            stroke-width="2" />
-      <text x="520" y="26" text-anchor="middle"
-            :style="{ fill: ($clicks !== 0 && $clicks !== 1) ? '#312e81' : '#065f46', transition: 'fill 500ms ease', fontSize: '15px', fontWeight: 700 }">Block N+1</text>
-      <text x="520" y="48" text-anchor="middle"
-            :style="{ fill: ($clicks !== 0 && $clicks !== 1) ? '#4338ca' : '#047857', transition: 'fill 500ms ease', fontSize: '13px' }">prev: c3d4</text>
-      <text x="520" y="68" text-anchor="middle"
-            :style="{ fill: ($clicks !== 0 && $clicks !== 1) ? '#4338ca' : '#047857', transition: 'fill 500ms ease', fontSize: '13px' }">hash: e5f6</text>
-    </g>
-  </g>
-</svg>
-
-<div v-if="$clicks == 1" class="mt-2">
-
-- Vocabulary: that is a **fork**. It can happen, honestly or maliciously.
-
-</div>
-
-<div v-click="3">
-
-- **Content addressing** — refer to data by its hash instead of its location. IPFS, Git, and BitTorrent magnet links all do this.
-- **Storage mapping** - pick a storage location that makes collisions unlikely.
-
-</div>
-
----
-
-## Why hashes matter for a blockchain: proof of work
-
-My block is heavier than your block. Consensus.
-
-- You *"cannot"* find a message that hashes to `0`, but close to `0`, you can.
-
-<div v-click="1">
-
-- The more tries, the closer to `0`. In the bottom 1%→ ~ 100 tries. And in the bottom 0.001%?
-
-</div>
-<div v-click="2">
-
-> Imagine a game where he who finds the message with the smallest hash wins. Let's call this game *mining*.
-
-</div>
-<div v-click="3">
-
-- Let's reset the game on every block.
-
-</div>
-<div v-click="4">
-
-- He who wins, wins the block's rewards. How close to `0` is close enough to win?
-
-</div>
-<div v-click="5">
-
-- How close to `0`?→ below the game protocol's [*target*](https://learnmeabitcoin.com/technical/mining/target/), or number of B? of tries > the [*difficulty*](https://www.blockchain.com/explorer/charts/difficulty).
-
-</div>
-<div v-click="6">
-
-- How do you prove you won?→ Publish the magic number, aka the *nonce*, such that:
-  - $hash(block+nonce)<difficulty$.
-
-</div>
-<div v-click="7">
-
-- Verify someone won?→ Rehash new block + nonce $<threshold$ ?→ ✅.
-
-</div>
-<div v-click="8">
-
-- More than 1 valid block?→ pick the one with the smallest hash. Why? How long do we take smaller ones?
-
-</div>
-<div v-click="9">
-
-- Winner appears before 10 min on average?→ Lower the threshold, aka increase difficulty. And vice-versa.
-
-</div>
-<div v-click="10">
-
-- Result: $2^{78} \approx 3.10^{23}$ hash attempts per block. <span v-click="11">The world has proven a lot of **work** was performed.</span>
-
-</div>
 
 ---
 layout: section
@@ -311,7 +146,7 @@ The pair is generated together from a **one-way math problem** ([elliptic](https
 
 - Defined: the curve's $G$ base point.
 - Private key: a large number $d$ in the $\mathbb{F}_p$ field.
-- Public key: scalar multiplcation $d * G$.
+- Public key: scalar multiplication $d * G$.
 
 Deriving the public key from the private key is easy; going backwards is infeasible.
 
@@ -558,6 +393,7 @@ For 1,000,000 transactions, that's ~20 hashes instead of a million.
 - **Block headers stay tiny** — the header stores just the Merkle root, committing to every transaction in the block.
 - **Ethereum** uses a Merkle-Patricia trie for accounts, storage, and receipts — the same idea, extended to key-value state.
 - **Smart contracts** can compute a result with only the Merkle proofs of the storage they use.
+  - Used in Solana for parallelism?
 
 Tamper with any transaction and its leaf hash changes, so the root changes, so the block header no longer matches. Tamper-evidence again, at scale.
 
