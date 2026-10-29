@@ -144,7 +144,7 @@ Thanks for cryptographers
   <br/>Rewrite: $k \equiv s^{-1} \times hash + s^{-1} \times r \times priKey \pmod n$. → $priKey$ still unknown.
   <br/>Trick: $k \otimes G = (s^{-1} \times hash) \otimes G \oplus (s^{-1} \times r \times priKey) \otimes G$
   <br/>Rewrite: known? → $R = (s^{-1} \times hash) \otimes G \oplus (s^{-1} \times r) \otimes pubKey$ ← Calculable
-  <br/>Compare: $ok = (r \equiv x(calculated) \pmod p)$.
+  <br/>Compare: $ok = (r \overset{?}{\equiv} x(calculated) \pmod p)$.
   </span>
   - Difficulty: $pubKey_{alice}$ for real?
 - **Encrypt** — anyone encrypts; only you decrypt. *Confidentiality.*
