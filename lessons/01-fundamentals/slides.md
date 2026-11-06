@@ -10,6 +10,31 @@ transition: slide-left
 mdc: true
 ---
 
+# Ethereum & Solidity for developers
+
+<!--
+- It's first time I do this one, with a presentation.
+- Structure:
+  - Fundamentals.
+  - Experiment easy way - hands on from then on
+  - Do some Solidity.
+  - Do better with tests.
+  - Deeper looks.
+  - Build your own.
+- Not sure how long the fundamentals will take.
+- We'll adjust as we go.
+- Also other sessions will be adjusted.
+- It is being recorded.
+- The content is a repo, private at the moment.
+- Shows of hands:
+  - Zero blockchain / some blockchain
+  - Want to learn / want to build
+-->
+
+---
+layout: section
+---
+
 # Blockchain fundamentals
 
 ### The building blocks, before the buzzwords

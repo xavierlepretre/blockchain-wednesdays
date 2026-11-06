@@ -140,7 +140,7 @@ Store digests ahead of time
 
 - Not to mistake for a hash table.
 - A legitimate use: Ethereum's [function selector](https://www.4byte.directory) lookup (see lessons 3&4).
-- Example of risk: sealed envelope with price: $hash(123\,456\,789)$ -> hash table has 1B digests.
+- Example of risk: sealed envelope with price: $hash(123\,456\,789)$ -> hash lookup table has 1B digests.
 - Common mitigation: **salting**: $hash(123\,456\,789 \parallel salt_{256})$. $salt$ has $2^{256}$ possibilities.
   - Later disclose: $price$ & $salt$. Typical commit / reveal scheme.
   - Same with passwords.
@@ -595,3 +595,8 @@ My block is heavier than your block. Consensus.
 - [click] Bitoin was created with a goal of decentralising money.
 - Mining pools downgrade this promise.
 -->
+
+---
+layout: iframe
+url: https://app.sli.do/event/aSVqhQPi9sevt3JJANERcC
+---

@@ -141,7 +141,7 @@ Thanks for cryptographers
   - $ok = verify_{bob}(pubKey_{alice}, signature, message)$
   <span v-if="$clicks==3">
   <br/>In ECDSA practice $ok = verify_{bob}(pubKey_{alice}, signature, hash(message))$
-  <br/>Rewrite: $k \equiv s^{-1} \times hash + s^{-1} \times r \times priKey \pmod n$. → $priKey$ still unknown.
+  <br/>Rewrite: $k \equiv s^{-1} \times hash + s^{-1} \times r \times priKey \pmod p$. → $priKey$ still unknown.
   <br/>Trick: $k \otimes G = (s^{-1} \times hash) \otimes G \oplus (s^{-1} \times r \times priKey) \otimes G$
   <br/>Rewrite: known? → $R = (s^{-1} \times hash) \otimes G \oplus (s^{-1} \times r) \otimes pubKey$ ← Calculable
   <br/>Compare: $ok = (r \overset{?}{\equiv} x(calculated) \pmod p)$.
@@ -319,3 +319,8 @@ This is why a blockchain needs no logins. A valid signature *is* the authorizati
 - If message is private & hash is public: prove existence of message before disclosure. Cf. sealed envelopes bid.
 
 </v-clicks>
+
+---
+layout: iframe
+url: https://app.sli.do/event/b7eLA1Krr6eXAnirLujFka
+---

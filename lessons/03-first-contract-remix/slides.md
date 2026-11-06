@@ -23,33 +23,64 @@ Sending ETH changed balances, i.e. shared state → that's a **transaction** →
 
 Today: we write the code that *defines* those state changes.
 
----
-
-## Remix: three tools in one tab
-
-The loop we'll repeat all course: **compile → deploy → interact**.
+<!--
+- We may have skipped Metamask & sending ETH.
+-->
 
 ---
 
-## Open Remix
+# Remix: three tools in one tab
 
-1. Go to **[app.remix.live](https://app.remix.live)** — nothing to install.
-2. In the **File explorer** (left icon), open `contracts/` and add `Counter.sol`.
-3. Paste the starter code (next slide) into the editor.
+<v-clicks>
 
-Everything runs in the browser tab. Your files live in the browser's local storage — no account needed.
+The loop we'll repeat all course: **compile → deploy → interact** 🔁.
 
-The blockchain emulator runs in memory, no faucet required.
+Note that deploy is only once.
+
+No update possible.
+
+</v-clicks>
+
+<!--
+- We'll repeat in browser.
+- We'll repeat in Foundry.
+-->
 
 ---
 
-## The whole contract all course: **compile → deploy → interact**.
+# Open Remix
 
-You deploy it only once. No update possible.
+<v-clicks depth="2">
+
+1. Go to **[app.remix.live](https://app.remix.live)**.
+2. In the **Files explorer** (left icon):
+    - Open `contracts/`
+    - Create empty `Counter.sol`.
+3. Paste the starter code (other slide) into `Counter.sol`.
+
+</v-clicks>
+<v-clicks at="6" depth="2">
+
+- Everything runs in browser:
+    - Files live in the browser's local storage.
+    - No Ethereum account needed. 😅
+- Blockchain emulator runs in memory.
+    - No faucet required. 😅
+
+</v-clicks>
+
+<!--
+- [click] Nothing to install
+- [click:5] Remix is good to learn about language only.
+- To make your project, it becomes annoying.
+- [click:4] You notice at the bottom left: Learn. you can do it yourself.
+-->
 
 ---
 
-## The whole contract
+# The beginner contract
+
+In `Counter.sol`.
 
 ```solidity
 // SPDX-License-Identifier: MIT
@@ -68,17 +99,37 @@ contract Counter {
 }
 ```
 
+<v-clicks>
+
+Perhaps it's good to copy this once, to get a feel.
+
+Otherwise: https://pastebin.com/QHhBR39t. 
+
+<div class="text-3xl">
+QHhBR39t
+</div>
+
+</v-clicks>
+
 ---
 
-## Three things to notice
+# Three things to notice
 
+<v-clicks depth="2">
+
+- `pragma` is for version:
+    - language compatibility.
+    - version of compiler.
+    - ~~EVM target version~~.
 - `public` on `number` **auto-generates a getter**. No boilerplate.
 - `view` promises **no state change** → callable for free.
-- Changing `number` costs gas because storage is **replicated across the network**.
+- Changing `public number` costs gas because storage is **replicated across the network**.
+
+</v-clicks>
 
 ---
 
-## Read vs write
+# Read vs write
 
 ```mermaid
 flowchart LR
@@ -87,14 +138,18 @@ flowchart LR
   T --> L[shows in tx log & explorer]
 ```
 
-* Blue buttons in Remix = read. Orange = write.
-* If local node, call remains private.
+<v-clicks>
+
+- Blue buttons in Remix = read.
+- Orange = write.
+- If local node, call remains private.
+- If 3rd-party node, they see your calls.
+
+</v-clicks>
 
 ---
 
-## Deploy = a transaction carrying bytecode
-
-And without a recipient.
+# Deploy = a transaction carrying bytecode
 
 ```mermaid
 flowchart LR
@@ -115,13 +170,28 @@ flowchart LR
   A -.-> CODE
 ```
 
-The returned **address** is where your contract now _lives_. It is deterministic.
+<v-clicks>
+
+- Tx without a recipient → deployment.
+- The returned **address** is where your contract now _lives_. It is deterministic.
+
+</v-clicks>
+
+<!--
+- Deploy environment:
+  - JSON-RPC.
+  - Does it run external before, or use existing?
+-->
 
 ---
 layout: center
 ---
 
-## Hands-on
+# Hands-on
+
+Same workflow, throwaway VM or real testnet.
+
+<v-clicks>
 
 1. Complete the starter `Counter.sol`
 2. Compile → deploy to the **Remix VM**
@@ -129,46 +199,78 @@ layout: center
 4. Switch to **Injected Provider — MetaMask** (Sepolia)
 5. Deploy for real, find the tx on Etherscan
 
-Same workflow, throwaway VM vs real testnet.
+</v-clicks>
+
+<!--
+- Ask if want to do the previous Metamask task, or continue on code only.
+- Insist on difference between networks and how airtight.
+- Ask if made private, number would be accessible or not.
+  - It's replicated on all computers.
+  - Validators need its value to compute tx.
+-->
 
 ---
-layout: center
----
 
-## Hands-on: Constructor
+# Hands-on: Constructor
+
+<v-clicks>
 
 1. Add a constructor that sets the initial `number` value.
 2. Deploy again.
 3. Observe how this is another smart contract.
 
+</v-clicks>
+<v-clicks at="4">
+
 Understand:
 
-* The constructor code is executed immediately in the deploy transaction, and then discarded. It has access to the eventual smart contract's storage.
-* The rest of the code is extracted and then stored, not executed.
-* You can have 2 different deployed instances with an identical bytecode.
+</v-clicks>
+<v-clicks at="5" depth="2">
+
+- Constructor code is:
+  - Executed immediately in deploy transaction, then discarded.
+  - Has access to eventual smart contract's storage.
+- Rest of code is extracted and then stored.
+  - Not executed.
+- You can have 2 different deployed instances with an identical bytecode.
+  - Is it identical here now?
+
+</v-clicks>
 
 ---
-layout: center
----
 
-## Hands-on: What is _invoking a function_?
+# Hands-on: What is _invoking a function_?
+
+<v-clicks depth="2">
 
 1. Find your `increment` transaction.
 2. Decompile it.
 3. Find the selector.
-4. Find the packed arguments.
+    - How to [create](https://toolio.run/tool/function-selector) selector.
+    - [Reverse](https://www.4byte.directory) look-up.
+4. Find the packed arguments. Later: ABI
 5. Look at the debugger. Replay, rewind.
+
+</v-clicks>
+<v-clicks at="8">
 
 Understand:
 
-* The selector, and the observed packing of arguments is a **standard** adopted by Solidity, Vyper, Yul, LLL and others for compatibility.
-* It is **not** an EVM requirement.
-* A read call does that too.
-* It is possible to simulate a write call as a read.
+</v-clicks>
+<v-clicks at="9" depth="2">
+
+- The selector, and the observed packing of arguments is a **standard**.
+  - Adopted by Solidity, Vyper, Yul, LLL and others for compatibility.
+- It is **not** an EVM requirement.
+- A read call does that packing too.
+- It is possible to simulate a write call as a read: `eth_call`.
+  - Including with a state override. (advanced)
+
+</v-clicks>
 
 ---
 
-## Invoke, by a transaction carrying byte data
+# Invoke, by a **transaction** carrying byte data
 
 And with the smart contract as recipient.
 
@@ -192,13 +294,21 @@ flowchart LR
   EVM -->|saves| STATE2[(New on-chain<br/>recipient state)]
 ```
 
-* The receipt and new on-chain state are deterministic.
-* Sender is who signed the tx.
-* There are ways to do a pretend transaction on a live fork.
+<v-clicks>
+
+- The receipt and new on-chain state are deterministic.
+- Sender is who signed the tx. `tx.origin`
+- There are ways to do a pretend transaction on a live fork.
+
+</v-clicks>
+
+<!--
+- [click:2] Touch on risks of `tx.origin`.
+-->
 
 ---
 
-## Invoke, by a read call carrying byte data
+# Invoke, by a **read call** carrying byte data
 
 And with the smart contract as recipient.
 
@@ -213,27 +323,43 @@ flowchart LR
 ```
 
 ---
-layout: center
----
 
-## Hands-on: What is _sending eth to the smart contract_?
+# Hands-on: What is _sending eth to the smart contract_?
+
+<v-clicks>
 
 1. Try to attach eth to your transaction.
 2. Add `payable`; retry.
 3. Try to get back the eth sent.
 
+</v-clicks>
+<v-clicks at="4">
+
 Understand:
 
-* The instance has now its own balance. It is not yours.
-* Moreover, it's lost forever (*).
-* That you deployed the instance does not give you any right. Unless you coded it.
-* That would be true of other tokens, with a different mechanism.
+</v-clicks>
+<v-clicks at="5" depth="2">
+
+- The instance has now its own balance. It is not yours.
+- Moreover, it's lost forever (*).
+- That you deployed the instance does not give you any right.
+    - Unless you coded it in.
+- That would be true of other tokens, with a different mechanism.
+
+</v-clicks>
+
+<!--
+- [click:6] Forever until:
+  - There is a fork for that
+  - Or inactive contracts are culled.
+  - Or a private key quantum hack.
+-->
 
 ---
 layout: center
 ---
 
-## Take-home
+# Take-home
 
 Add `decrement()` that **reverts if `number` is 0**.
 
@@ -241,18 +367,22 @@ Add `decrement()` that **reverts if `number` is 0**.
 require(0 < number, "Counter: already zero");
 ```
 
-Redeploy to Sepolia, share your address. We'll unpack `require` next lesson.
+Redeploy to Sepolia, share your address. We'll see `require` next lesson.
 
 ---
 
-## Understanding versions
+# Understanding versions
 
 "Ethereum" isn't one fixed thing. A few pieces move **independently**:
+
+<v-clicks>
 
 - **The EVM** — the engine that runs your code. It gets **upgraded** over time (hard forks), and different chains can sit at different versions. `Prague`, `Paris`
 - **Solidity** — the language, versioned on its own (that `pragma` line). Newer compilers change syntax and defaults. You compile with a target EVM version. Sometimes new versions drop support to old EVMs.
 - **Networks** — mainnet, Sepolia, and many more. Same tools, but **different state, rules, and money**. At different EVM versions, different consensus types and parameters.
 - **Transaction types** — not every tx is the same shape; there are **several types** with different fields and behavior. Not all signatures are of the same versions.
 - **Networking protocols** — nodes find and talk to each other over their own versioned wire protocols (e.g. `devp2p`, `eth/68`). Client software (Geth, Nethermind, …) upgrades these independently too.
+- You don't need the details today. Just hold **the map**: when something behaves differently than expected, it's usually one of these axes that moved.
 
-You don't need the details today. Just hold **the map**: when something behaves differently than expected, it's usually one of these axes that moved.
+</v-clicks>
+
