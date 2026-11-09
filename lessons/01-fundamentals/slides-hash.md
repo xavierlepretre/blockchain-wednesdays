@@ -598,5 +598,5 @@ My block is heavier than your block. Consensus.
 
 ---
 layout: iframe
-url: https://app.sli.do/event/aSVqhQPi9sevt3JJANERcC
+url: https://wall.sli.do/event/aSVqhQPi9sevt3JJANERcC
 ---

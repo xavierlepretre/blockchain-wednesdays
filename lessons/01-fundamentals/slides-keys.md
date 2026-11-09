@@ -322,5 +322,5 @@ This is why a blockchain needs no logins. A valid signature *is* the authorizati
 
 ---
 layout: iframe
-url: https://app.sli.do/event/b7eLA1Krr6eXAnirLujFka
+url: https://wall.sli.do/event/b7eLA1Krr6eXAnirLujFka
 ---
