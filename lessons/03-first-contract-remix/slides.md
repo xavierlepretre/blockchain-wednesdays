@@ -113,7 +113,7 @@ QHhBR39t
 
 ---
 
-# Three things to notice
+# Four things to notice
 
 <v-clicks depth="2">
 
@@ -207,6 +207,7 @@ Same workflow, throwaway VM or real testnet.
 - Ask if made private, number would be accessible or not.
   - It's replicated on all computers.
   - Validators need its value to compute tx.
+- Can you access your neighbour's network?
 -->
 
 ---
@@ -356,7 +357,25 @@ Understand:
 -->
 
 ---
+
+# Exercise: `decrement`
+
+Yes, `-= 1`
+
+<v-clicks depth="2">
+
+- Go to zero: What happened?
+    - Try `unchecked { }`.
+    - What happens?
+- Anyone can call functions.
+    - Satisfied?
+    - Solutions?
+
+</v-clicks>
+
+---
 layout: center
+hide: true
 ---
 
 # Take-home
@@ -386,3 +405,7 @@ Redeploy to Sepolia, share your address. We'll see `require` next lesson.
 
 </v-clicks>
 
+---
+layout: iframe
+url: https://wall.sli.do/event/myrV9QeAwXsGtpcTMjF3Ek
+---
