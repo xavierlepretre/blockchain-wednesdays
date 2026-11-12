@@ -18,28 +18,42 @@ Lesson 5 · Ethereum & Solidity for developers
 
 ---
 
-## Today's problem
+# Today's problem
 
 As a project:
 
-> - Someone, the owner, creates a crowdfunding goal for their benefit.
-> - Backers pledge ETH toward a goal.
-> - The owner can withdraw **only** once the goal is reached.
-> - More constraints?
+<v-clicks>
 
-We'll meet each Solidity feature as the answer to a question this raises.
+- Someone, the owner, creates a crowdfunding goal for their benefit.
+- Backers pledge ETH toward a goal.
+- The owner can withdraw **only** once the goal is reached.
+- More constraints?
 
-Start now to think about which extra constraints are necessary.
+</v-clicks>
+<v-clicks>
+
+🪜 We'll meet each Solidity feature as the answer to a question the project raises.
+
+🤔 Start now to think about which extra constraints are necessary.
+
+</v-clicks>
 
 <!--
-- What goes into the smart contract. What goes off-chain, with what link perhaps? A hash?
+- I want to present how to do things.
+- Not so much list types and other things that can be referenced back in docs.
+- [click:2] Future feature: any token.
+- [click] Why not before?
+- [click:3] What goes into the smart contract.
+- What goes off-chain, with what link perhaps? A hash?
 -->
 
 ---
 
-## New empty project
+# New empty project
 
-Have Forge scaffold an empty project:
+Scaffolding first
+
+Forge → empty project:
 
 ````md magic-move
 ```bash
@@ -56,27 +70,27 @@ touch escrow/src/Escrow.sol
 ```
 ````
 
-<div v-click="1">
+<v-clicks>
 
 We start work in `escrow/src/Escrow.sol`.
 
-</div>
+</v-clicks>
 
 ---
 
-## The basic elements of the contract
+# Basic elements of contract
 
-The simple stuff:
+Think back to `Counter.sol`
 
-````md magic-move
+````md magic-move [Escrow.sol]
 ```solidity
-// Escrow.sol
 // SPDX-License-Identifier: MIT
+pragma solidity ^0.8.34;
+```
+```solidity
 pragma solidity ^0.8.34;
 
 contract Escrow {
-    constructor() {
-    }
 }
 ```
 ```solidity
@@ -87,7 +101,23 @@ contract Escrow {
 ```
 ```solidity
 contract Escrow {
-    uint256 public goal; // How do we set it?
+    goal;
+
+    constructor() {
+    }
+}
+```
+```solidity
+contract Escrow {
+    uint256 goal;
+
+    constructor() {
+    }
+}
+```
+```solidity
+contract Escrow {
+    uint256 public goal;
 
     constructor() {
     }
@@ -104,35 +134,42 @@ contract Escrow {
 ```
 ````
 
-- We start with the frame. Remix is a good tool today for quick compilation errors.
+<v-clicks depth="2" at="1">
 
-<div v-click="1">
+- Start with `contract`, i.e. *class* type. Remix for quick syntax help.
+- There is a funding goal, a number. Where does it go?
+  - Goes into the smart contract state. What type?
+  - A number `> 0` && no constraint → `uint256`. `private` / `public`?
+  - `public`: anyone can ~~modify~~ **read** it. How / where do we set it?
+- Deployer sets goal at construction.
+- Any comment about this goal and its lifecycle? Pros / cons? Trade-offs?
+- What if `goal == 0`?
 
-- There is a funding goal, that's a number. Where does it go?
-  - <span v-if="$nav.clicks >= 2"> `public` means anyone can read it, **not** modify it.</span>
-  - <span v-if="$nav.clicks >= 2"> Remember too: there is no private storage anyway.</span>
-
-</div>
-<div v-click="3">
-
-- The owner sets it at construction.
-
-</div>
-<div v-click="4">
-
-> Any comment about this goal and its lifecycle?
-
-</div>
+</v-clicks>
 
 <!--
-- Will the goal change?
+- `pragma ^` is ok when starting a project.
+- When getting closer to auditing, should fix version.
+- [click] Which first function to add? `constructor`
+- [click] Like `number` in `Counter`.
+- Do we need to keep it across tx invocations?
+- [click] Does not compile.
+- Needs type.
+- [click] What does a hover tell you about visibility of field?
+- [click] It is a well-known info.
+- And cannot hide it from backers anyway.
+- At what point do we set the goal?
+- [click] Conventional way to use `_` for potentially confusing variables.
+- [click] Will the goal change?
+- [click] Could be meaningful to add error in constructor.
+- -> no deployed code.
 -->
 
 ---
 
-## The goal does not change
+# Design choice: goal does not change
 
-How do we express that? Choice:
+How to express that? Choices:
 
 | Feature | read/write | `constant` | `immutable` |
 | --- | --- | --- | --- |
@@ -143,7 +180,7 @@ How do we express that? Choice:
 
 Our pick:
 
-````md magic-move
+````md magic-move [goal field lifecycle]
 ```solidity
     uint256 public ???? goal;
 ```
@@ -154,29 +191,21 @@ Our pick:
 
 ---
 
-## The smart contract's account and balance
+# `Escrow` instance account and balance
 
 Who controls what.
 
-- The smart contract instance has an address and a balance.
-- ETH sent to this address, gets credited to it.
+<v-clicks depth="2">
 
-<div v-click="1">
+- Smart contract instance has 1 address & 1 ETH balance.
+- ETH sent to this address → gets credited to it.
+- Code is only arbiter of what happens to this balance.
+  - Just as it is for *standard* storage.
+- Deployer (owner?) of the instance → controls the code ~~the ETH balance~~.
+- Deployed code is immutable → think now.
 
-- The code is the only arbiter of what happens to this balance. Just as it is for storage.
-
-</div>
-<div v-click="2">
-
-- The deployer / owner of the smart contract controls the code, not the balance.
-
-</div>
-<div v-click="3">
-
-- Deployed code is immutable, so think now.
-
-</div>
-<div v-click="4">
+</v-clicks>
+<v-clicks>
 
 ```mermaid
 flowchart LR
@@ -186,28 +215,58 @@ flowchart LR
   P --> |Sends ETH| O
 ```
 
-</div>
+</v-clicks>
 
 ---
 
-## Retrieving the ETH pledged
+# Retrieving the ETH pledged
 
 Warning: we are moving ETH, this is where we need to be careful and think adversarially.
 
 ````md magic-move
 ```solidity
 contract Escrow {
-    function withdraw() public { // Basic function declaration
+    uint256 public immutable goal;
+
+    constructor(...) {... }
+}
+```
+```solidity
+contract Escrow {
+    uint256 public immutable goal;
+
+    constructor(...) {... }
+
+    function withdraw() public {
     }
 }
 ```
 ```solidity
 function withdraw() public {
+    address(this).balance;
 }
 ```
 ```solidity
 function withdraw() public {
     uint256 amount = address(this).balance;
+}
+```
+```solidity
+function withdraw() public {
+    uint256 amount = address(this).balance;
+    msg.sender;
+}
+```
+```solidity
+function withdraw() public {
+    uint256 amount = address(this).balance;
+    msg.sender.call("");
+}
+```
+```solidity
+function withdraw() public {
+    uint256 amount = address(this).balance;
+    msg.sender.call{value: amount}("");
 }
 ```
 ```solidity
@@ -225,53 +284,62 @@ function withdraw() public {
 ```
 ````
 
+<div v-if="$clicks <= 0">
+
 - Yes, yes, we have not thought about sending ETH to the escrow yet.
-
-<div v-click="1">
-
-- What and how much do we withdraw?
+- What shape of a withdraw?
 
 </div>
-<div v-click="2">
+<v-clicks at="1">
 
-- Because we collected ETH, the base token, the balance is what we use.
-- To whom do we send it?
+- A `function`. What and how much to withdraw?
+- Because it collected ETH → balance. `address(this)` is a cast to `address` type.
+- A variable for readability. To whom to send it?
+- To the function caller, right? After all, only the sender will call this function, right?? 😈
+- `.call` sends data bytes to address, here `""`: no data.
+- With optional params like `value`, i.e. ETH from balance. Is atomicity respected?
+-  Is atomicity respected now?
+- `require` reverts the transaction (or outer call) when not satisfied.
+- `withdraw` complete?
 
-</div>
-<div v-click="3">
-
-- To the function caller, right? After all, only the sender will call this function, right?? 
-- `.call` sends data bytes to the address, here `""`. With optional params like `value`.
-
-</div>
-<div v-click="4">
-
-- Also, as a good habit, we confirm that it went as expected.
-- `require` reverts the transaction when not satisfied.
-
-</div>
-<div class="mt-4 text-amber-400">
-<div v-click="5">
-
-- This `withdraw` is not only incomplete, but it is also **deliberately naive**. We attack and fix it in Lesson 7.
-
-</div>
-</div>
+</v-clicks>
 
 <!--
+- We think about getting ETH out.
+- It's a choice. Could think of pledging first.
+- For the course: it's easier.
+- For defensive coding: we prepare clean-up first.
+- [click] When owner withdraws, owner will send a transaction that will invoke code to send the balance.
+- [click] ETH is the base token.
+- [click] For now we do not optimise prematurely.
+- [click] Note how Remix compiler does not flag a floating value, not used, not returned.
+- It's because it puts it on the stack, and could be used by an `assembly` block.
+- How can we control it's the right caller?
 - Adversarially: anyone can call this function.
-- `.call` sends all remaining gas minus the necessary for returning the function.
+- We come back to this problem.
+- How to send something to an address?
+- [click] `.call` sends all remaining gas minus the necessary for returning the function.
+- Compiler decides.
+- It's a fairly low-level call.
+- How to send ETH?
+- [click] Call returns values, so can fail silently.
+- [click] We do not care what data the function call returned.
+- [click] Can put message or error code. Clients can read it.
+- [click] Potential problems:
+- Not owner calling.
+- Backers believing goal not reached -> backing more than intended.
 -->
 
 ---
 
-## Define an idiomatic error
+# Define an idiomatic error
 
-Strings can be expensive. We can pass structured data in errors.
+Strings carry little info. Pass structured data in errors.
 
 ````md magic-move
 ```solidity
 contract Escrow {
+    ...
     function withdraw() public {
         uint256 amount = address(this).balance;
         (bool ok, ) = msg.sender.call{value: amount}("");
@@ -283,6 +351,7 @@ contract Escrow {
 error SendFailed(address recipient);
 
 contract Escrow {
+    ...
     function withdraw() public {
         uint256 amount = address(this).balance;
         (bool ok, ) = msg.sender.call{value: amount}("");
@@ -294,6 +363,7 @@ contract Escrow {
 error SendFailed(address recipient);
 
 contract Escrow {
+    ...
     function withdraw() public {
         uint256 amount = address(this).balance;
         (bool ok, ) = msg.sender.call{value: amount}("");
@@ -303,158 +373,184 @@ contract Escrow {
 ```
 ````
 
-<div v-click="1">
+<v-clicks at="1">
 
 - Define a custom error. Byte result is same as a function.
-- Nested in the contract or not.
-
-</div>
-<div v-click="2">
-
+  - Nested in the contract or not.
 - Use the custom error.
+- ABI-encoded.
+  - Ether.js will decode.
 
-</div>
-
----
-
-## We said *once the goal is reached*
-
-We need another requirement:
-
-````md magic-move
-```solidity
-function withdraw() public {
-    uint256 amount = address(this).balance;
-    (bool ok, ) = msg.sender.call{value: amount}("");
-    require(ok, SendFailed(msg.sender));
-}
-```
-```solidity
-error GoalNotReached(uint256 amount, uint256 goal);
-
-function withdraw() public {
-    uint256 amount = address(this).balance;
-    (bool ok, ) = msg.sender.call{value: amount}("");
-    require(ok, SendFailed(msg.sender));
-}
-```
-```solidity
-error GoalNotReached(uint256 amount, uint256 goal);
-
-function withdraw() public {
-    uint256 amount = address(this).balance;
-    require(goal <= amount, GoalNotReached(amount, goal));
-    (bool ok, ) = msg.sender.call{value: amount}("");
-    require(ok, SendFailed(msg.sender));
-}
-```
-````
-
-<div v-click="2">
-
-- If the goal is not reached, the transaction reverts.
-
-</div>
-<div v-click="3">
-
-- Do we want to withdraw only `goal`, or `amount`? Pros and cons.
-
-</div>
-<div v-click="4">
-
-- Premature optimisation: save `goal` into memory. Why?
-
-</div>
-<div v-click="5">
-
-- What important restriction have we forgot?
-
-</div>
-
----
-
-## Only the owner should be able to withdraw
-
-How to go about it? How do we define an owner? Who is the owner?
-
-<div v-click="1">
-
-````md magic-move
-```solidity
-```
-```solidity
-contract Escrow {
-    uint256 public immutable goal;
-
-    constructor(uint256 _goal) {
-        goal = _goal;
-    }
-}
-```
-```solidity
-contract Escrow {
-    uint256 public immutable goal;
-    address public immutable owner;
-
-    constructor(uint256 _goal) {
-        goal = _goal;
-    }
-}
-```
-```solidity
-contract Escrow {
-    uint256 public immutable goal;
-    address public immutable owner;
-
-    constructor(uint256 _goal, address _owner) {
-        goal = _goal;
-        owner = _owner;
-    }
-}
-```
-```solidity
-contract Escrow {
-    uint256 public immutable goal;
-    address public immutable owner;
-
-    constructor(uint256 _goal) {
-        goal = _goal;
-        owner = msg.sender;
-    }
-}
-```
-````
-
-</div>
-<div v-click="2">
-
-- We need to know the owner to check on `withdraw`. In the *future*.
-  - Deploy transaction != withdraw transaction.
-
-</div>
-<div v-click="3">
-
-- Any problem with passing the `owner` in the constructor?
-
-</div>
-<div v-click="4">
-
-- `msg.sender` is more idiomatic, avoids errors.
-  - What is this `msg`?
-  - <span v-if="$nav.clicks >= 5"> Who is `msg.sender` in case of a nested transaction?</span>
-
-</div>
-<div v-click="5"></div>
+</v-clicks>
 
 <!--
-- Talk about `msg` and `block`.
+- [click] `SendFailed` sounds generic enough -> outside the contract.
 -->
 
 ---
 
-## With that, enforce owner withdrawal
+# Design choice: once the goal is reached
 
-When withdrawing.
+Another requirement
+
+````md magic-move
+```solidity
+function withdraw() public {
+    uint256 amount = address(this).balance;
+    (bool ok, ) = msg.sender.call{value: amount}("");
+    require(ok, SendFailed(msg.sender));
+}
+```
+```solidity
+error GoalNotReached(uint256 amount, uint256 goal);
+
+function withdraw() public {
+    uint256 amount = address(this).balance;
+    (bool ok, ) = msg.sender.call{value: amount}("");
+    require(ok, SendFailed(msg.sender));
+}
+```
+```solidity
+error GoalNotReached(uint256 amount, uint256 goal);
+
+function withdraw() public {
+    uint256 amount = address(this).balance;
+    require(goal <= amount, GoalNotReached(amount, goal));
+    (bool ok, ) = msg.sender.call{value: amount}("");
+    require(ok, SendFailed(msg.sender));
+}
+```
+```solidity
+error GoalNotReached(uint256 amount, uint256 goal);
+
+function withdraw() public {
+    uint256 amount = address(this).balance;
+    require(goal <= amount, GoalNotReached({ amount: amount, goal: goal}));
+    (bool ok, ) = msg.sender.call{value: amount}("");
+    require(ok, SendFailed(msg.sender));
+}
+```
+````
+
+<v-clicks at="1">
+
+- Specific error to inform.
+- Goal not reached → transaction reverts.
+- Can make explicit.
+- Do we want to withdraw only `goal`, or `amount`? Pros and cons.
+- Premature optimisation: save `goal` into memory. Why?
+- What important restriction have we forgot?
+
+</v-clicks>
+
+<!--
+- What are we going to do?
+- [click] This time sounds specific to smart contract -> inside.
+- Pros and cons of both values in error.
+- Which command will be use?
+- [click] `require` is `if not -> revert`.
+- [click:2] If withdraw only goal, what happens to remainder? Belongs to whom?
+- [click] Can rely on Solidity. And if frequent function used.
+- [click] Anyone can withdraw?
+- Can continue backing to goal?
+-->
+
+---
+
+# Design choice: only beneficiary can withdraw
+
+How to go about it? How to define a beneficiary? Who is it?
+
+````md magic-move
+```solidity
+...
+contract Escrow {
+    ...
+}
+```
+```solidity
+contract Escrow {
+    uint256 public immutable goal;
+
+    constructor(uint256 _goal) {
+        goal = _goal;
+    }
+}
+```
+```solidity
+contract Escrow {
+    uint256 public immutable goal;
+    address public beneficiary;
+
+    constructor(uint256 _goal) {
+        goal = _goal;
+    }
+}
+```
+```solidity
+contract Escrow {
+    uint256 public immutable goal;
+    address public beneficiary;
+
+    constructor(uint256 _goal, address _beneficiary) {
+        goal = _goal;
+        beneficiary = _beneficiary;
+    }
+}
+```
+```solidity
+contract Escrow {
+    uint256 public immutable goal;
+    address public beneficiary;
+
+    constructor(uint256 _goal) {
+        goal = _goal;
+        beneficiary = msg.sender;
+    }
+}
+```
+```solidity
+contract Escrow {
+    uint256 public immutable goal;
+    address public beneficiary;
+
+    constructor(uint256 _goal) {
+        goal = _goal;
+        beneficiary = msg.sender;
+    }
+}
+```
+````
+
+<v-clicks at="1">
+
+- Need to know beneficiary when `withdraw`. In the *future*. Deploy tx != withdraw tx.
+- How to get beneficiary?
+- Any problem with passing the `beneficiary` in the constructor?
+- `msg.sender` is more idiomatic, avoids errors. What is `msg`?
+  - Who is `msg.sender` in nested transaction? See [`msg` and more](https://docs.soliditylang.org/en/latest/units-and-global-variables.html#block-and-transaction-properties).
+- `immutable` or not? Pros and cons?
+- This is [owner pattern](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v5.6.1/contracts/access/Ownable.sol).
+
+</v-clicks>
+
+<!--
+- In the contract, or outside the contract?
+- [click] It will have to be saved as field.
+- [click] 
+- [click] Could mistype and find out only at withdraw. Unlike goal.
+- [click] This demonstrates that there is something at `msg.sender`.
+- Why not `tx.origin`?
+- Talk about `msg` and `block`.
+- [click] Cannot transfer "ownership", cannot use as collateral.
+- [click] This is an owner pattern.
+-->
+
+---
+
+# Enforce: beneficiary-only withdrawal
+
+When withdrawing. Ideas?
 
 ````md magic-move
 ```solidity
@@ -466,10 +562,9 @@ function withdraw() public {
 }
 ```
 ```solidity
-error NotOwner(address owner);
+error NotBeneficiary(address beneficiary, address sender);
 
 function withdraw() public {
-    require(msg.sender == owner, NotOwner(owner));
     uint256 amount = address(this).balance;
     require(goal <= amount, GoalNotReached(amount, goal));
     (bool ok, ) = msg.sender.call{value: amount}("");
@@ -477,15 +572,10 @@ function withdraw() public {
 }
 ```
 ```solidity
-error NotOwner(address owner);
-
-modifier onlyOwner() {
-    require(msg.sender == owner, NotOwner(owner));
-    _; // The rest of the other modifiers and the function call
-}
+error NotBeneficiary(address beneficiary, address sender);
 
 function withdraw() public {
-    require(msg.sender == owner, NotOwner(owner));
+    if (msg.sender != beneficiary) revert NotBeneficiary(beneficiary, msg.sender);
     uint256 amount = address(this).balance;
     require(goal <= amount, GoalNotReached(amount, goal));
     (bool ok, ) = msg.sender.call{value: amount}("");
@@ -493,14 +583,40 @@ function withdraw() public {
 }
 ```
 ```solidity
-error NotOwner(address owner);
+error NotBeneficiary(address beneficiary, address sender);
 
-modifier onlyOwner() {
-    require(msg.sender == owner, NotOwner(owner));
+function withdraw() public {
+    require(msg.sender == beneficiary, NotBeneficiary(beneficiary, msg.sender));
+    uint256 amount = address(this).balance;
+    require(goal <= amount, GoalNotReached(amount, goal));
+    (bool ok, ) = msg.sender.call{value: amount}("");
+    require(ok, SendFailed(msg.sender));
+}
+```
+```solidity
+error NotBeneficiary(address beneficiary, address sender);
+
+modifier onlyBeneficiary() {
+    require(msg.sender == beneficiary, NotBeneficiary(beneficiary, msg.sender));
     _; // The rest of the other modifiers and the function call
 }
 
-function withdraw() public onlyOwner {
+function withdraw() public {
+    uint256 amount = address(this).balance;
+    require(goal <= amount, GoalNotReached(amount, goal));
+    (bool ok, ) = msg.sender.call{value: amount}("");
+    require(ok, SendFailed(msg.sender));
+}
+```
+```solidity
+error NotBeneficiary(address beneficiary, address sender);
+
+modifier onlyBeneficiary() {
+    require(msg.sender == beneficiary, NotBeneficiary(beneficiary, msg.sender));
+    _; // The rest of the other modifiers and the function call
+}
+
+function withdraw() public onlyBeneficiary {
     uint256 amount = address(this).balance;
     require(goal <= amount, GoalNotReached(amount, goal));
     (bool ok, ) = msg.sender.call{value: amount}("");
@@ -509,26 +625,107 @@ function withdraw() public onlyOwner {
 ```
 ````
 
-<div v-click="1">
+<v-clicks at="1">
 
+- A specific error message.
 - At the start, so that it is gated.
-- Such prerequisite is a regular occurence.
-
-</div>
-<div v-click="2">
-
-- We can define a `modifier`.
-
-</div>
-<div v-click="3">
-
+- More idiomatic way.
+- Such prerequisite is a regular occurrence → `modifier`.
 - And use it.
 
-</div>
+</v-clicks>
+
+<!--
+- We have the beneficiary, how do you use it now?
+- We are going to reject when not beneficiary.
+- [click] Error message can be expressive.
+- [click] Regular `revert` does not waste all gas.
+- Unlike `assert` that is better used for invariants.
+- [click] We saw `require` before. That is the same under the hood.
+- [click] Here may not be regular occurrence, `owner` is typical.
+- Good to learn anyway.
+- [click] Takes place before. Order is respected.
+-->
 
 ---
 
-## Time to make it possible to deposit funds
+# Paradigm change: good samaritan
+
+Smart contract has all info, needs impulse.
+
+````md magic-move
+```solidity
+error NotBeneficiary(address beneficiary, address sender);
+
+modifier onlyBeneficiary() {
+    require(msg.sender == beneficiary, NotBeneficiary(beneficiary, msg.sender));
+    _; // The rest of the other modifiers and the function call
+}
+
+function withdraw() public onlyBeneficiary {
+    uint256 amount = address(this).balance;
+    require(goal <= amount, GoalNotReached(amount, goal));
+    (bool ok, ) = msg.sender.call{value: amount}("");
+    require(ok, SendFailed(msg.sender));
+}
+```
+```solidity
+error NotBeneficiary(address beneficiary, address sender);
+
+modifier onlyBeneficiary() {
+    require(msg.sender == beneficiary, NotBeneficiary(beneficiary, msg.sender));
+    _; // The rest of the other modifiers and the function call
+}
+
+function withdraw() public onlyBeneficiary {
+    uint256 amount = address(this).balance;
+    require(goal <= amount, GoalNotReached(amount, goal));
+    (bool ok, ) = beneficiary.call{value: amount}("");
+    require(ok, SendFailed(beneficiary));
+}
+```
+```solidity
+function withdraw() public {
+    uint256 amount = address(this).balance;
+    require(goal <= amount, GoalNotReached(amount, goal));
+    (bool ok, ) = beneficiary.call{value: amount}("");
+    require(ok, SendFailed(beneficiary));
+}
+```
+```solidity
+function sendToBeneficiary() public {
+    uint256 amount = address(this).balance;
+    require(goal <= amount, GoalNotReached(amount, goal));
+    (bool ok, ) = beneficiary.call{value: amount}("");
+    require(ok, SendFailed(beneficiary));
+}
+```
+````
+
+- Why check sender is beneficiary? Any change idea?
+
+<v-clicks at="1" depth="2">
+
+- Use value instead of checking appropriateness.
+- Less code.
+- Fix name match action.
+- Design pattern: good samaritan / alarm clock.
+- Sometimes valid.
+  - Balance with effects of beneficiary reverting tx.
+  - Risk: hijack other's tx to use other people's gas.
+
+</v-clicks>
+
+<!--
+- Note how compare `msg.sender` and `beneficiary` then use `msg.sender`.
+- Let's do idiomatic.
+- [click] 
+- [click] Sorry we did all this. It was good learning.
+-->
+
+---
+
+# Feature: possible to deposit funds
 
 Multiple deposits, first idea.
 
@@ -559,32 +756,29 @@ contract Escrow {
 ```
 ````
 
-<div v-click="1">
+<v-clicks at="1">
 
-- A donor sends ETH directly to the smart contract address. Use the default functions.
-
-</div>
-<div v-click="2">
-
-- Remember the function selector? No, or an unknown, selector → `fallback` or `receive`.
+- Backer sends ETH directly to the smart contract address. Use default function.
+- Remember function selector? No, or unknown, selector → `fallback` or `receive`.
 - Pros and cons?
-
-</div>
-<div v-click="3">
-
-- What are the failure modes of the contract?
+- What are failure modes of contract?
 - How to mitigate?
 
-</div>
+</v-clicks>
 
 <!--
-- Failure: Goal not reached.
+- [click] `payable` to receive ETH.
+- History why `payable` exists.
+- [click] Other default function.
+- [click:2] Failure: Goal not reached.
 - Failure: nobody withdraws after goal reached.
+- Failure: backer deposits after withdrawal.
+- [click] Contract state as in state machine. receiving -> reached / failed -> withdrawn / wind-down.
 -->
 
 ---
 
-## Genius idea, or bad idea?
+# Genius idea, or bad idea?
 
 Last donor past the goal, executes the send:
 
@@ -600,7 +794,7 @@ contract Escrow {
     receive() external payable {
         uint256 amount = address(this).balance;
         if (goal <= amount) {
-            (bool ok, ) = msg.sender.call{value: amount}("");
+            (bool ok, ) = msg.sender.call{value: goal}("");
             require(ok, SendFailed(msg.sender));
         }
     }
@@ -611,9 +805,27 @@ contract Escrow {
     receive() external payable {
         uint256 amount = address(this).balance;
         if (goal <= amount) {
-            (bool ok, ) = owner.call{value: amount}("");
-            require(ok, SendFailed(msg.sender));
+            (bool ok, ) = beneficiary.call{value: goal}("");
+            require(ok, SendFailed(beneficiary));
         }
+    }
+}
+```
+```solidity
+contract Escrow {
+    receive() external payable {
+        uint256 amount = address(this).balance;
+        if (goal <= amount) {
+            (bool ok, ) = beneficiary.call{value: amount}("");
+            require(ok, SendFailed(beneficiary));
+        }
+    }
+}
+```
+```solidity
+contract Escrow {
+    receive() external payable {
+        if (goal <= address(this).balance) sendToBeneficiary();
     }
 }
 ```
@@ -625,28 +837,30 @@ contract Escrow {
 ```
 ````
 
-<div v-click="1">
+<v-clicks at="1">
 
 - Balance updated before invoking `receive`, good.
-- Any problem with this code?
-
-</div>
-<div v-click="2">
-
-- `owner`, not `msg.sender` obviously.
-  - In this invocation, `msg.sender` is the donor, not the owner.
-- Pros and cons?
-
-</div>
-<div v-click="3">
-
+  - Any problem with this code?
+- `beneficiary`, not `msg.sender` obviously.
+  - In this invocation, `msg.sender` is the donor, not the beneficiary.
+  - What else?
+- Send `amount` of course.
+- Shorten it. Pros and cons?
 - Let's do it right.
 
-</div>
+</v-clicks>
+
+<!--
+- [click:3] Looks like `sendToBeneficiary` now.
+- [click] Classic case of mixing roles. 
+- When in doubt, avoid doing too much.
+- [click] Just not have this function that can make it difficult.
+- Possible to send by `selfdestruct`.
+-->
 
 ---
 
-## Track a balance per user → mapping
+# Track balance per user → mapping
 
 Failure mode: goal not reached, or withdraw not executed.
 
@@ -654,34 +868,55 @@ Failure mode: goal not reached, or withdraw not executed.
 ```solidity
 contract Escrow {
     uint256 public immutable goal;
-    address public immutable owner;
+    address public beneficiary;
     // Map each donor to their pledge
 }
 ```
 ```solidity
 contract Escrow {
     uint256 public immutable goal;
-    address public immutable owner;
+    address public beneficiary;
+    mapping(XX => YY) pledges;
+}
+```
+```solidity
+contract Escrow {
+    uint256 public immutable goal;
+    address public beneficiary;
+    mapping(address => uint256) pledges;
+}
+```
+```solidity
+contract Escrow {
+    uint256 public immutable goal;
+    address public beneficiary;
     mapping(address => uint256) public pledges;
 }
 ```
 ````
 
-<div v-click="1">
+- Mapping: a per-key storage slot. No initialisation.
 
-- A mapping is a per-key storage slot. No initialisation.
-- `public` → free getter: as if `pledges(donorAddress) returns(uint256)`.
+<v-clicks at="1" depth="2">
 
-</div>
-<div v-click="2">
-
+- What types?
+- Each backer keeps a balance.
+- `public` → free getter:
+  - `function pledges(donorAddress) public returns(uint256)`.
 - [Storage location](https://docs.soliditylang.org/en/latest/internals/layout_in_storage.html#mappings-and-dynamic-arrays): deterministic, with hash.
+  - Individual storage slot size: 256 bits.
+  - Individual storage slot identifier: 256 bits too.
+  - $2^{256}$ storage slots available. Collision unlikely.
 
-</div>
+</v-clicks>
+
+<!--
+- Any idea of the format?
+-->
 
 ---
 
-## Receive ETH → payable
+# Receive ETH → payable
 
 We receive and keep track.
 
@@ -712,6 +947,25 @@ contract Escrow {
 ```solidity
 contract Escrow {
     mapping(address => uint256) public pledges;
+ 
+    function pledge() external payable {
+        pledges[msg.sender] = msg.value;
+    }
+}
+```
+```solidity
+contract Escrow {
+    mapping(address => uint256) public pledges;
+ 
+    function pledge() external payable {
+        require(pledges[msg.sender] == 0);
+        pledges[msg.sender] = msg.value;
+    }
+}
+```
+```solidity
+contract Escrow {
+    mapping(address => uint256) public pledges;
 
     function pledge() external payable {
         pledges[msg.sender] += msg.value;
@@ -720,32 +974,30 @@ contract Escrow {
 ```
 ````
 
-<div v-click="1">
+<v-clicks at="1" depth="2">
 
-- `payable` = allowed to receive value
+- `payable` → allowed to receive value.
+- `msg.value` = wei sent· `msg.sender` = the caller. Any bug?
+- No assumption. Expect called multiple times. Options?
+  - Gate with a `require`? 🤢
+  - Proper: `+=`.
+- Also, Solidity checks for `uint` [overflow](https://docs.soliditylang.org/en/latest/080-breaking-changes.html#silent-changes-of-the-semantics).
 
-</div>
-<div v-click="2">
-
-- `msg.value` = wei sent · `msg.sender` = the caller. Any future problem?
-
-</div>
-<div v-click="3">
-
-- Need to make sure it works when it's called multiple times. Or gate it with a `require`.
-  - Also, Solidity checks for `uint` [overflow](https://docs.soliditylang.org/en/latest/080-breaking-changes.html#silent-changes-of-the-semantics).
-
-</div>
+</v-clicks>
 
 <!--
-- Touch on why `payable` was invented.
+- [click] Touch on why `payable` was invented.
+- [click] A new call overwrites previously stored value.
+- Akin to losing other people's money.
+- [click:2] Not elegant.
+- Legitimate use of calling mutltiple times.
 -->
 
 ---
 
-## How does my app know? → events
+# Inform app → event
 
-Something that informs the outside world of interesting junctures.
+Backer wants to know: recorded ✅.
 
 ````md magic-move
 ```solidity
@@ -760,6 +1012,7 @@ contract Escrow {
 ```solidity
 contract Escrow {
     mapping(address => uint256) public pledges;
+
     event Pledged(address backer, uint256 amount);
 
     function pledge() external payable {
@@ -770,17 +1023,18 @@ contract Escrow {
 ```solidity
 contract Escrow {
     mapping(address => uint256) public pledges;
-    event Pledged(address backer, uint256 amount);
+
+    event Pledged(address indexed backer, uint256 amount);
 
     function pledge() external payable {
         pledges[msg.sender] += msg.value;
-        emit Pledged(msg.sender, msg.value);
     }
 }
 ```
 ```solidity
 contract Escrow {
     mapping(address => uint256) public pledges;
+
     event Pledged(address indexed backer, uint256 amount);
 
     function pledge() external payable {
@@ -791,26 +1045,28 @@ contract Escrow {
 ```
 ````
 
-- Contracts can't push to a UI. Apps **read logs**. Log entries appear in the transaction receipt.
+- Contract can't push to UI. App **reads logs**. Log entries ▶ tx receipt.
 
-<div v-click="2">
+<v-clicks at="1">
 
-- Where is **my** `Pledged` event? Reading the logs of many blocks is time-consuming.
-
-</div>
-<div v-click="3">
-
+- Where is **my** `Pledged` event? Reading logs of many blocks: time-consuming.
 - `indexed` fields become **filterable** topics. → Bloom filter.
-- This is the hook for our front-end. (→ Lesson 10)
+- Hook for front-end.
+- Note choice: emit single value, not total pledged. Typical pattern.
+  - Could emit both.
 - Even more performant: off-chain indexing.
 
-</div>
+</v-clicks>
+
+<!--
+- [click:2] Programmed obsolescence of Bloom filter.
+-->
 
 ---
 
-## Emit a pledge of 0?
+# Design choice: emit a `0` pledge?
 
-This pollutes the logs. Design decision. Fix?
+Log pollution. Design decision. Fix?
 
 ````md magic-move
 ```solidity
@@ -825,14 +1081,14 @@ contract Escrow {
 }
 ```
 ```solidity
-error ZeroPledge();
 
 contract Escrow {
     mapping(address => uint256) public pledges;
     event Pledged(address indexed backer, uint256 amount);
+    error ZeroPledge(address sender);
 
     function pledge() external payable {
-        require(0 < msg.value, ZeroPledge());
+        require(0 < msg.value, ZeroPledge(msg.sender));
         pledges[msg.sender] += msg.value;
         emit Pledged(msg.sender, msg.value);
     }
@@ -840,17 +1096,17 @@ contract Escrow {
 ```
 ````
 
-<div v-click="1">
+<v-clicks at="1">
 
-* Gate with a `require`.
+- Gate with a `require`.
 
-</div>
+</v-clicks>
 
 ---
 
-## How much total has been pledged?
+# Feature: total pledged?
 
-We have the contract's balance.
+Contract's balance & `sum(mapping)`.
 
 ````md magic-move
 ```solidity
@@ -858,7 +1114,7 @@ contract Escrow {
     mapping(address => uint256) public pledges;
 
     function pledge() external payable {
-        require(0 < msg.value, ZeroPledge());
+        require(0 < msg.value, ZeroPledge(msg.sender));
         pledges[msg.sender] += msg.value;
         emit Pledged(msg.sender, msg.value);
     }
@@ -869,7 +1125,7 @@ contract Escrow {
     mapping(address => uint256) public pledges;
 
     function pledge() external payable {
-        require(0 < msg.value, ZeroPledge());
+        require(0 < msg.value, ZeroPledge(msg.sender));
         pledges[msg.sender] += msg.value;
         emit Pledged(msg.sender, msg.value);
     }
@@ -885,7 +1141,7 @@ contract Escrow {
     address[] public donors;
 
     function pledge() external payable {
-        require(0 < msg.value, ZeroPledge());
+        require(0 < msg.value, ZeroPledge(msg.sender));
         pledges[msg.sender] += msg.value;
         donors.push(msg.sender); // Pushing twice?
         emit Pledged(msg.sender, msg.value);
@@ -906,7 +1162,19 @@ contract Escrow {
     uint256 public totalPledged;
 
     function pledge() external payable {
-        require(0 < msg.value, ZeroPledge());
+        require(0 < msg.value, ZeroPledge(msg.sender));
+        pledges[msg.sender] += msg.value;
+        emit Pledged(msg.sender, msg.value);
+    }
+}
+```
+```solidity
+contract Escrow {
+    mapping(address => uint256) public pledges;
+    uint256 public totalPledged;
+
+    function pledge() external payable {
+        require(0 < msg.value, ZeroPledge(msg.sender));
         pledges[msg.sender] += msg.value;
         totalPledged += msg.value;
         emit Pledged(msg.sender, msg.value);
@@ -915,23 +1183,34 @@ contract Escrow {
 ```
 ````
 
-- The contract's balance can increase by other means: self-destruct, and sending pre-deploy.
+<div v-if="$clicks == 0">
 
-<div v-click="2">
-
-- Cannot loop through a mapping. Should loop through an array only when you know what you are doing. Why not here? → $O(n)$.
+- Contract's balance can increase by other means: self-destruct, & before deploy.
 
 </div>
-<div v-click="3">
+<v-clicks at="1">
 
-- We keep a running number. Usual pattern. $O(1)$ as much as possible.
-- Should we modify `withdraw` with `msg.sender.call{value: totalPledged}("")`?
+- First idea: loop through. `mapping` has no list of keys. 😔
+- Loop through an array. 🥶 Only when you know what you are doing. Why not here? → $\mathcal{O}(n)$.
+- Usual pattern: a running number
+- Update ↗ or ↘ : $\mathcal{O}(1)$.
+- Modify `sendToBeneficiary` with `beneficiary.call{value: totalPledged}("")`?
+- Think: after `sendToBeneficiary`, pledges are meaningless. Solutions?
 
-</div>
+</v-clicks>
+
+<!--
+- [click] Wrong mental model: hash maps.
+- No access to keys.
+- [click] Looping through unlimited number breaks gas limit.
+- Array length is controlled by backers.
+- [click:3] Risk of crumbs remaining.
+- [click] State machine with `enum`.
+-->
 
 ---
 
-## Design decision - go above goal?
+# Design decision: go above goal?
 
 Here we do not add more.
 
@@ -942,7 +1221,7 @@ contract Escrow {
     uint256 public totalPledged;
 
     function pledge() external payable {
-        require(0 < msg.value, ZeroPledge());
+        require(0 < msg.value, ZeroPledge(msg.sender));
         pledges[msg.sender] += msg.value;
         totalPledged += msg.value;
         emit Pledged(msg.sender, msg.value);
@@ -950,15 +1229,30 @@ contract Escrow {
 }
 ```
 ```solidity
-error GoalReached();
-
 contract Escrow {
     mapping(address => uint256) public pledges;
     uint256 public totalPledged;
 
+    error GoalReached(address sender);
+
     function pledge() external payable {
-        require(0 < msg.value, ZeroPledge());
-        require(totalPledged < goal, GoalReached());
+        require(0 < msg.value, ZeroPledge(msg.sender));
+        pledges[msg.sender] += msg.value;
+        totalPledged += msg.value;
+        emit Pledged(msg.sender, msg.value);
+    }
+}
+```
+```solidity
+contract Escrow {
+    mapping(address => uint256) public pledges;
+    uint256 public totalPledged;
+
+    error GoalReached(address sender);
+
+    function pledge() external payable {
+        require(0 < msg.value, ZeroPledge(msg.sender));
+        require(totalPledged < goal, GoalReached(msg.sender));
         pledges[msg.sender] += msg.value;
         totalPledged += msg.value;
         emit Pledged(msg.sender, msg.value);
@@ -967,23 +1261,20 @@ contract Escrow {
 ```
 ````
 
-<div v-click="1">
+<v-clicks at="1" depth="2">
 
-- Here we let the last donor get past the goal. Pros and cons?
-
-</div>
-<div v-click="2">
-
-- If we do not want to go above, we need a mechanism to return the change.
+- An error. Informative enough?
+- Here: last donor can get further than the goal. Pros and cons?
+- If not go above → what mechanism to return the change?
   - Send back immediately? Or keep track of it for withdrawal?
 
-</div>
+</v-clicks>
 
 ---
 
-## What if the owner never withdraws?
+# Failure mode: beneficiary never collects
 
-It is bad practice to have deadlocked situations.
+Deadlocked situation 🙅‍♂️
 
 ````md magic-move
 ```solidity
@@ -993,12 +1284,12 @@ contract Escrow {
 
     constructor(uint256 _goal) {
         goal = _goal;
-        owner = msg.sender;
+        beneficiary = msg.sender;
     }
 
     function pledge() external payable {
-        require(0 < msg.value, ZeroPledge());
-        require(totalPledged < goal, GoalReached());
+        require(0 < msg.value, ZeroPledge(msg.sender));
+        require(totalPledged < goal, GoalReached(msg.sender));
         pledges[msg.sender] += msg.value;
         totalPledged += msg.value;
         emit Pledged(msg.sender, msg.value);
@@ -1013,13 +1304,13 @@ contract Escrow {
 
     constructor(uint256 _goal, uint256 _deadline) {
         goal = _goal;
-        owner = msg.sender;
+        beneficiary = msg.sender;
         deadline = _deadline;
     }
 
     function pledge() external payable {
-        require(0 < msg.value, ZeroPledge());
-        require(totalPledged < goal, GoalReached());
+        require(0 < msg.value, ZeroPledge(msg.sender));
+        require(totalPledged < goal, GoalReached(msg.sender));
         pledges[msg.sender] += msg.value;
         totalPledged += msg.value;
         emit Pledged(msg.sender, msg.value);
@@ -1027,10 +1318,9 @@ contract Escrow {
 }
 ```
 ```solidity
-error DeadlinePassed();
-
 contract Escrow {
     uint256 public immutable deadline;
+    error DeadlinePassed(address sender);
 
     constructor(uint256 _goal, uint256 _deadline) {
         ...
@@ -1038,9 +1328,9 @@ contract Escrow {
     }
 
     function pledge() external payable {
-        require(0 < msg.value, ZeroPledge());
-        require(totalPledged < goal, GoalReached());
-        require(block.timestamp <= deadline, DeadlinePassed());
+        require(0 < msg.value, ZeroPledge(msg.sender));
+        require(totalPledged < goal, GoalReached(msg.sender));
+        require(block.timestamp <= deadline, DeadlinePassed(msg.sender));
         pledges[msg.sender] += msg.value;
         totalPledged += msg.value;
         emit Pledged(msg.sender, msg.value);
@@ -1054,43 +1344,41 @@ contract Escrow {
 - What mechanism?
 
 </div>
-<div v-click="1">
+<v-clicks at="1">
 
 - Time-based. Which time? Pros and cons?
+- `<=` or `<`, think about conflict with `sendToBeneficiary`.
 
-</div>
-<div v-click="2">
-
-- When using `<=` or `<`, think about conflict with the withdraw.
-
-</div>
+</v-clicks>
 
 <!--
-- Talk about block number as a deadline.
+- [click] Talk about block number as a deadline.
+- [click] Conflict especially that 1 block -> 1 timestamp.
+- Note how `require`s come before. Save gas.
 -->
 
 ---
 
-## Design decision - allow withdraw after deadline?
+# Design decision: `sendToBenef` after deadline?
 
 <span v-if="$nav.clicks === 0">If yes:</span><span v-if="$nav.clicks === 1">If no:</span>
 
 ````md magic-move
 ```solidity
-function withdraw() public onlyOwner {
+function sendToBeneficiary() public {
     uint256 amount = address(this).balance;
     require(goal <= amount, GoalNotReached(amount, goal));
-    (bool ok, ) = msg.sender.call{value: amount}("");
-    require(ok, SendFailed(msg.sender));
+    (bool ok, ) = beneficiary.call{value: amount}("");
+    require(ok, SendFailed(beneficiary));
 }
 ```
 ```solidity
-function withdraw() public onlyOwner {
+function sendToBeneficiary() public {
     uint256 amount = address(this).balance;
     require(goal <= amount, GoalNotReached(amount, goal));
-    require(block.timestamp <= deadline, DeadlinePassed());
-    (bool ok, ) = msg.sender.call{value: amount}("");
-    require(ok, SendFailed(msg.sender));
+    require(block.timestamp <= deadline, DeadlinePassed(msg.sender));
+    (bool ok, ) = beneficiary.call{value: amount}("");
+    require(ok, SendFailed(beneficiary));
 }
 ```
 ````
@@ -1104,7 +1392,7 @@ function withdraw() public onlyOwner {
 
 ---
 
-## Refund mechanism
+# Feature: refund mechanism
 
 For when the deadline has passed.
 
@@ -1122,13 +1410,13 @@ function refund() external { // Naïve and bad
 ```solidity
 function refund() external { // Naïve and bad
     uint256 amount = pledges[msg.sender];
-    require(0 < amount, ZeroPledge());
+    require(0 < amount, ZeroPledge(msg.sender));
 }
 ```
 ```solidity
 function refund() external { // Naïve and bad
     uint256 amount = pledges[msg.sender];
-    require(0 < amount, ZeroPledge());
+    require(0 < amount, ZeroPledge(msg.sender));
     (bool ok, ) = msg.sender.call{value: amount}("");
     require(ok, SendFailed(msg.sender));
 }
@@ -1136,7 +1424,7 @@ function refund() external { // Naïve and bad
 ```solidity
 function refund() external { // Naïve and bad
     uint256 amount = pledges[msg.sender];
-    require(0 < amount, ZeroPledge());
+    require(0 < amount, ZeroPledge(msg.sender));
     (bool ok, ) = msg.sender.call{value: amount}("");
     require(ok, SendFailed(msg.sender));
     pledges[msg.sender] = 0;
@@ -1146,7 +1434,7 @@ function refund() external { // Naïve and bad
 ```solidity
 function refund() external {
     uint256 amount = pledges[msg.sender];
-    require(0 < amount, ZeroPledge());
+    require(0 < amount, ZeroPledge(msg.sender));
     pledges[msg.sender] = 0;
     totalPledged -= amount;
     (bool ok, ) = msg.sender.call{value: amount}("");
@@ -1157,7 +1445,7 @@ function refund() external {
 function refund() external {
     // Checks
     uint256 amount = pledges[msg.sender];
-    require(0 < amount, ZeroPledge());
+    require(0 < amount, ZeroPledge(msg.sender));
     // Effects
     pledges[msg.sender] = 0;
     totalPledged -= amount;
@@ -1169,7 +1457,7 @@ function refund() external {
 ```solidity
 function refund() external {
     uint256 amount = pledges[msg.sender];
-    require(0 < amount, ZeroPledge());
+    require(0 < amount, ZeroPledge(msg.sender));
     pledges[msg.sender] = 0;
     totalPledged -= amount;
     (bool ok, ) = msg.sender.call{value: amount}("");
@@ -1177,31 +1465,31 @@ function refund() external {
 }
 ```
 ```solidity
-event Refunded(address indexed donor, uint256 amount);
+event Refunded(address indexed backer, uint256 amount);
 
 function refund() external {
     uint256 amount = pledges[msg.sender];
-    require(0 < amount, ZeroPledge());
+    require(0 < amount, ZeroPledge(msg.sender));
     pledges[msg.sender] = 0;
     totalPledged -= amount;
+    emit Refunded(msg.sender, amount);
     (bool ok, ) = msg.sender.call{value: amount}("");
     require(ok, SendFailed(msg.sender));
-    emit Refunded(msg.sender, amount);
 }
 ```
 ```solidity
-error DeadlineNotPassed();
-event Refunded(address indexed donor, uint256 amount);
+error DeadlineNotPassed(address sender);
+event Refunded(address indexed backer, uint256 amount);
 
 function refund() external {
     uint256 amount = pledges[msg.sender];
-    require(0 < amount, ZeroPledge());
-    require(deadline < block.timestamp, DeadlineNotPassed());
+    require(0 < amount, ZeroPledge(msg.sender));
+    require(deadline < block.timestamp, DeadlineNotPassed(msg.sender));
     pledges[msg.sender] = 0;
     totalPledged -= amount;
+    emit Refunded(msg.sender, amount);
     (bool ok, ) = msg.sender.call{value: amount}("");
     require(ok, SendFailed(msg.sender));
-    emit Refunded(msg.sender, amount);
 }
 ```
 ````
@@ -1245,7 +1533,7 @@ flowchart LR
 
 <div class="mt-4 text-amber-400">
 
-- Reentrancy attack! See lesson 7.
+- Reentrancy attack!
 
 </div>
 </div>
@@ -1275,18 +1563,23 @@ flowchart LR
 
 </div>
 
+<!--
+- [click:8] Note order of events.
+- If backer is smart contract too.
+-->
+
 ---
 
-## The state model
+# The state model
 
 ```mermaid
 flowchart LR
   B1[Backer A] -->|pledge| P[pledges<br/>mapping]
   B2[Backer B] -->|pledge| P
   P --> TP[totalPledged]
-  TP -->|>= goal?| W{withdraw}
-  W -->|onlyOwner<br/>+<br/>goal met| O[owner gets<br/>balance]
-  TP -->|>= deadline?| R{refund}
+  TP -->|>= goal?| W{sendToBenef}
+  W -->|goal met| O[benef gets<br/>balance]
+  TP -->|> deadline?| R{refund}
   R -->|pledge<br/>refunded| B[each backer]
 ```
 

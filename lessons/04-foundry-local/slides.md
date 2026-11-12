@@ -465,7 +465,7 @@ cast call $counterInstance "number()(uint256)" --rpc-url http://127.0.0.1:8545
 
 <v-clicks at="1">
 
-- Note `"number()"` → how to call. `"(uint256)"` → how to decode.
+- Note `"number()"` → how to call. `"(uint256)"` → how to decode response.
 - `cast send` = write.
   - Same split as Remix's blue/orange.
 - Note how it does **not** tell us the eventual counter value.
@@ -933,6 +933,9 @@ cast logs "Incremented(address indexed from, uint256 number)"
   ]
   transactionHash: 0xf28203ec9f7baea20443c552246a2258e298088d59135c2b716b9e7ed3206edc
   transactionIndex: 0
+  decoded:
+  	from: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+  	number: 1
 ```
 ```bash
 cast logs "Incremented(address indexed from, uint256 number)"
@@ -949,6 +952,9 @@ cast logs "Incremented(address indexed from, uint256 number)"
   ]
   transactionHash: 0xf28203ec9f7baea20443c552246a2258e298088d59135c2b716b9e7ed3206edc
   transactionIndex: 0                                                                # B
+  decoded:
+  	from: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+  	number: 1
 ```
 ````
 
