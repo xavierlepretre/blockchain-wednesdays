@@ -245,15 +245,15 @@ Minimalism is the point: fewer rules means fewer ways for two implementations to
 
 <v-clicks depth="3">
 
-- **Transactions** — Ethereum tx are RLP-encoded, then hashed and signed. On Etherscan: you see $keccak_{256}(RLP(tx_{signed}))$.
+- **Transactions** — Ethereum tx are RLP-encoded, then hashed and signed. On Etherscan: you see $keccak_{256}\Big(RLP(tx_{signed})\Big)$.
   - Type 0 (legacy): $tx_{signed}=[nonce, gasPrice, gasLimit, to, value, data, v, r, s]$
     - Where $v$: signature recovery ID / chain ID; $r$ & $s$: signature values
     - But signature is on $keccak_{256}\bigg(RLP\Big([nonce, gasPrice, gasLimit, to, value, data]\Big)\bigg)$
-  - [Type 1](https://eips.ethereum.org/EIPS/eip-2930) tx: $01_{16} \parallel RLP([chainId, nonce, gasPrice, gasLimit, to, value, data, accessList, yParity, r, s])$
-  - [Type 2](https://eips.ethereum.org/EIPS/eip-1559) tx: $02_{16} \parallel RLP([chainId, nonce, maxPriorityFeePerGas, maxFeePerGas, gasLimit,\\ to, value, data, accessList, yParity, r, s])$
-- **Blocks & headers** — the block header fields are RLP-encoded before hashing.
-- **State trie nodes** — the Merkle-Patricia trie from the last section stores RLP-encoded nodes.
-- So RLP sits *underneath* the signatures, hashes, and Merkle roots we just covered: it's the byte layer they all operate on.
+  - [Type 1](https://eips.ethereum.org/EIPS/eip-2930) tx: $01_{16} \parallel RLP\Big([chainId, nonce, gasPrice, gasLimit, to, value, data, accessList, yParity, r, s]\Big)$
+  - [Type 2](https://eips.ethereum.org/EIPS/eip-1559) tx: $02_{16} \parallel RLP\Big([chainId, nonce, maxPriorityFeePerGas, maxFeePerGas, gasLimit,\\ to, value, data, accessList, yParity, r, s]\Big)$
+- **Blocks & headers** — block header fields: RLP-encoded before hashing.
+- **State trie nodes** — Merkle-Patricia trie from last section: stores RLP-encoded nodes.
+- So RLP: *underneath* signatures, hashes & Merkle roots we covered: byte layer they all operate on.
 
 </v-clicks>
 
