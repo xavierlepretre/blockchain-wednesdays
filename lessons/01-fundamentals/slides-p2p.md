@@ -25,7 +25,7 @@ flowchart TB
 
 <v-clicks>
 
-- **Centralised** — one hub. Kill it and the network dies. One point of failure.
+- **Centralised** — one hub. Kill it → the network dies. 1 point of failure.
 - **Distributed / P2P** — every node connects to peers. No hub to attack, censor, or switch off.
 - Fewer points of failure = harder to stop. That is the whole point.
 
@@ -37,7 +37,7 @@ flowchart TB
 
 <v-clicks depth="3">
 
-- **Gossip** — a node tells its peers about new transactions and blocks; they tell *their* peers.
+- **Gossip** — a node tells its peers about new txs and blocks; they tell *their* peers.
   - Data floods the network in seconds.
   - TCP/IP - RLPx - [eth/75](https://github.com/ethereum/devp2p/blob/master/caps/eth.md) Wire protocol
 - **Peer discovery** — nodes find each other without a central directory.
