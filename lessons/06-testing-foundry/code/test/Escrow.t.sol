@@ -26,7 +26,7 @@ contract EscrowTest is Test {
     address internal bob = makeAddr("bob");
 
     uint256 internal constant GOAL = 10 ether;
-    uint256 internal constant DEADLINE = 1900000000;
+    uint256 internal constant DEADLINE = 1_900_000_000;
 
     /// @notice Runs before every test. Fresh contract each time → isolation.
     function setUp() public {

@@ -1,25 +1,34 @@
 # Lesson 7 — Security (the dedicated lesson)
 
-**Duration:** ~60 min · **Mode:** live exploit + fix, local Foundry
-**Practice:** attendees exploit a vulnerable contract, then patch it and re-run.
+**Duration:** ~90 min · **Mode:** server-vs-EVM mindset, Solidity gotchas, live exploit + fix, local Foundry
+**Practice:** attendees break `Escrow` (loop, rounding), peek at its "private" storage, then exploit a vulnerable contract, patch it and re-run.
 
 ## Objective
 
-The priority lesson. Make the danger visceral: run a **working re-entrancy
-exploit** that drains a contract, then fix it two independent ways and prove the
-attack now fails. Survey the other vulnerability classes and instil the habits
-that prevent most incidents.
+The priority lesson. First unlearn the server instincts that fail on the EVM
+(immutable code, gas, public state, hostile callers). Then cover the Solidity
+gotchas, using the Lesson 5 `Escrow` as the running example. Make the danger
+visceral: run a **working re-entrancy exploit** that drains a contract, then fix
+it two independent ways and prove the attack now fails. Survey the other
+vulnerability classes and instil the habits that prevent most incidents.
 
 ## Learning outcomes
 
 Attendees can:
 
+- Name the server assumptions that break on the EVM: immutability, gas, public
+  state, no scheduler, no trusted network, deterministic execution.
+- Spot Solidity gotchas: integer rounding, default values, `tx.origin`, forced
+  ETH, low-level `call`/`delegatecall`, storage layout.
+- Read "private" storage with `cast storage` and `cast index`.
 - Explain re-entrancy and recognise the vulnerable pattern (interaction before
   effect).
 - Exploit it with an attacker contract and prove the drain with a test.
 - Fix it via Checks-Effects-Interactions and a `nonReentrant` guard.
 - Name the other big classes (access control, unchecked calls, push-vs-pull,
   oracle/front-running) and the habits that mitigate them.
+- Design for failure: events instead of arrays, pause switch, limits, audited
+  code.
 
 ## Concept-before-tool
 
@@ -31,19 +40,54 @@ understand what it's doing.
 
 ## Timing
 
+Approximate; the slide deck is the source of truth.
+
 | Time    | Segment | Notes |
 | ------- | ------- | ----- |
-| 0:00–0:05 | Stakes | Immutable + public + valuable = adversarial. |
-| 0:05–0:12 | Re-entrancy explained | The DAO story; control transfer on external call. |
-| 0:12–0:20 | Spot the bug | Walk `VulnerableEscrow.refund` — call before state update. |
-| 0:20–0:32 | Run the exploit | `Attacker` drains it; the test goes green (= exploit works). |
-| 0:32–0:42 | Fix it | Checks-Effects-Interactions; then `nonReentrant`; re-run → attack reverts. |
-| 0:42–0:52 | Other classes | Access control, unchecked calls, pull-over-push, oracle/front-running. |
-| 0:52–0:58 | Habits & tooling | OpenZeppelin, test reverts, audits, `slither`. |
-| 0:58–1:00 | Take-home | Honeypot challenge. |
+| 0:00–0:03 | Stakes | Immutable + public + valuable = adversarial. |
+| 0:03–0:30 | 1. Not your server | Server vs EVM, immutable, gas, unbounded-loop DoS, storage cost, determinism, nobody calls you, reverts, everything public (`cast storage`), no trusted network, hard ceilings. |
+| 0:30–0:50 | 2. Solidity gotchas | Integer maths, default values, `msg.sender` vs `tx.origin`, forced ETH, low-level calls, storage layout (`forge inspect`). |
+| 0:50–1:00 | Hands-on: break `Escrow` | Unbounded loop with 10,000 pledgers, rounding 2.5% on 40 wei. Predict first. |
+| 1:00–1:05 | Peek in `Escrow` storage | Deploy, `cast storage`, `cast index address` to read the `private` mapping. |
+| 1:05–1:12 | Re-entrancy explained and spot the bug | The DAO story; `VulnerableEscrow.refund` calls before the state update. |
+| 1:12–1:20 | Run the exploit | `Attacker` drains it; the test goes green (= exploit works). |
+| 1:20–1:27 | Fix it | Checks-Effects-Interactions; then `nonReentrant` and its storage slot. |
+| 1:27–1:30 | Other classes, events, design for failure, habits | Access control, unchecked calls, pull-over-push, events as logs, pause/limits, OpenZeppelin, audits, `slither`. |
+
+The honeypot take-home slide is currently hidden in the deck (`hide: true`).
 
 ## Talking points
 
+- **Unlearn the server.** Patch on Friday, free CPU, cheap database, free
+  rollback, secrets on the server, trusted callers: each one fails on the EVM.
+  Ask "which one bites first?" and return to it at the take-home.
+- **Immutable.** No patch, no rollback, a new version is a new address.
+  Upgradeable means someone holds the keys (proxies: Lesson 11).
+- **Gas and DoS.** Cost is per opcode, paid by the caller, capped per block.
+  An array anyone can grow plus a loop that pays everyone (`refundAll`) lets an
+  attacker pad it or add one reverting receiver. Fix: pull over push, as
+  `Escrow.refund()` already does.
+- **Storage is the database.** 32-byte slots, about 20k gas for the first write
+  to a slot. Keep big or growing data off-chain; put a hash or an event
+  on-chain.
+- **Determinism.** No threads, no wall clock, no safe randomness. A deadline
+  tolerates seconds of drift; a lottery does not. Name Chainlink VRF.
+- **Nobody calls you.** No cron, no outbound HTTP. Every "someone should call
+  this" needs an incentive; oracles push data in (Lesson 11).
+- **Reverts.** State is undone, gas spent is not. Put cheap checks first.
+- **Everything is public.** `private` only blocks other contracts. Demo
+  `cast storage` on a `Vault`. Use `msg.sender` as authority; commit a hash to
+  hide then reveal.
+- **No trusted network.** Any address, including contracts, can call any
+  external function. Pending transactions are visible (front-running teaser).
+- **Hard ceilings.** 24 KB contract size (EIP-170) and the block gas limit.
+  Check no newer EIP changed the code size limit before teaching.
+- **Solidity gotchas.** Multiply before divide (40 wei: 1 vs 0); unknown
+  mapping keys return zero; authorise with `msg.sender`, not `tx.origin`;
+  `address(this).balance` can be inflated by forced ETH, so track
+  `totalPledged`; `call` needs a checked return value; `delegatecall` runs
+  their code on your storage; reordering variables shifts slots (fatal on
+  upgrades).
 - **Why it happens.** `addr.call{value: x}("")` executes the *recipient's* code.
   If that recipient is a contract, it can call back into you before your state
   settled. The vulnerable `refund` sends first and zeroes the balance last, so
@@ -59,6 +103,12 @@ understand what it's doing.
   let each user withdraw their own funds rather than looping to pay everyone —
   avoids both re-entrancy and gas-griefing. Tie back to the Lesson 5 `Escrow`
   and note how you'd re-model refunds there.
+- **Guard storage slot.** OpenZeppelin's `ReentrancyGuard` uses a namespaced
+  storage location (`StorageSlot`) to avoid overwriting other variables.
+- **Events.** Emit an event instead of pushing to an array; index off-chain
+  (Lesson 10). Contracts cannot read logs.
+- **Design for failure.** Pause switch (who holds it?), limits, pull over push,
+  audited code, budget for tests and audits.
 - **Other classes, briefly.** Missing access control (anyone calls admin fns),
   ignoring a `call`'s returned bool, oracle/price manipulation, and
   front-running. Name them so the vocabulary exists; depth is for later study.
@@ -96,22 +146,35 @@ sequenceDiagram
 
 ## Hands-on
 
-Run the exploit test and watch it pass (the drain). Then switch the target to
+Break `Escrow`: add `backers` and `refundAll()`, run `forge test --gas-report -vvv`
+with 10,000 pledgers, and compute the 2.5% fee on 40 wei both ways. Predict
+before each run. Then deploy `Escrow` on anvil and read its `private` data:
+`cast storage $instanceAddr 0` for `beneficiary`, and
+`cast index address $senderAddr 1` plus `cast storage` for a `pledges` entry.
+Inspect the layout with `forge inspect Escrow storage-layout`.
+
+Re-entrancy: run the exploit test and watch it pass (the drain). Then switch the target to
 `SafeEscrow` and watch the attack revert. Optionally, have attendees *introduce*
 the fix themselves into a copy of `VulnerableEscrow` and re-run.
 
 ## Take-home: honeypot challenge
 
+(Slide currently hidden in the deck.)
+
 Give attendees a contract that appears to offer free ETH but traps anyone who
 tries to take it (adapted from the online course's honeypot). They must find the
 trap by reading the external calls, and write a test that proves it, *without*
-losing (test) funds.
+losing (test) funds. Also answer: which of your server-side assumptions failed
+first, and why? Bring both to Lesson 8 (Token standards).
 
 ## Common pitfalls
 
 - Believing `transfer`/`send` (2300 gas) makes you safe — it doesn't, in general.
 - Fixing with CEI but leaving another interaction-before-effect elsewhere.
 - Treating the guard as a substitute for correct ordering rather than a backup.
+- Assuming `private` hides data, or that `address(this).balance` equals the sum
+  of pledges.
+- Looping over a user-growable array to pay everyone.
 
 ## Success check
 

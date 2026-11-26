@@ -26,6 +26,7 @@ Requires [Node.js](https://nodejs.org/) — see [`.nvmrc`](./.nvmrc) for the
 pinned version (v22+).
 
 ```bash
+nvm install & nvm use 
 # install dependencies
 npm install
 
