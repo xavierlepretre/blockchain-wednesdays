@@ -1,108 +1,58 @@
 # Lesson 8 — Token standards (ERC-20 / ERC-721)
 
 **Duration:** ~60 min · **Mode:** live-along, local Foundry
-**Practice:** deploy an ERC-20 to anvil, mint, transfer, inspect via `cast`.
+
+**Practice:** move the Lesson 5 `Escrow` from ETH to an ERC-20 in three steps, updating the Lesson 6 tests each time. Then reward backers with an ERC-721.
 
 ## Objective
 
-Understand what a token *standard* is and why standards are what make Ethereum
-composable. Implement a real, standard-compliant ERC-20 by inheriting
-OpenZeppelin's audited base, and preview ERC-721 (NFTs) with the same approach.
+Understand what an ERC is, what ERC-20 and ERC-721 standardise, and why a contract is not notified when it receives ERC-20 tokens. Build the Escrow on a stable token, then award one NFT per backer.
 
 ## Learning outcomes
 
 Attendees can:
 
-- Explain the ERC-20 interface and why compliance = instant ecosystem support.
-- Build a token by inheriting OpenZeppelin, adding only their own policy.
-- Explain the `approve` / `transferFrom` allowance pattern.
-- Recognise ERC-721 as the "unique instead of fungible" variant.
+- Explain EIP vs ERC, and why a standard is an interface plus expected behaviour.
+- Explain the six ERC-20 functions, decimals, and `approve` / `transferFrom`.
+- Explain why "transfer then notify" is unsafe, and what a callback (ERC-1363, `safeTransferFrom`) fixes and costs.
+- Use `SafeERC20` and the allowance pattern.
+- Explain ERC-721 and compare ways to award a badge once per backer.
 
-## Concept-before-tool
+## Escrow, step by step
 
-OpenZeppelin was introduced in Lesson 7 as "audited building blocks." Here it
-becomes central. Frame the concept first: *"A standard is a shared interface. If
-your contract implements the ERC-20 functions correctly, every wallet, exchange,
-and dApp already knows how to use it — you inherit an ecosystem."* Only then open
-the OpenZeppelin `ERC20` source and inherit it.
+| Step | Tokens come in via | Flaw |
+| --- | --- | --- |
+| 1. Naive | `transfer`, then `pledge()` using the balance difference | Credit can be front-run |
+| 2. Callback | ERC-1363 `transferAndCall` → `onTransferReceived` | Needs a non-standard token, callback surface |
+| 3. Allowance | `approve` + `transferFrom` via `SafeERC20` | Approval hygiene |
 
-## Timing
+Steps 1 and 2 are shown on the slides only. Step 3 is the code in `code/src/`.
 
-| Time    | Segment | Notes |
-| ------- | ------- | ----- |
-| 0:00–0:08 | Why standards | Interfaces as social contracts; composability = Lego. |
-| 0:08–0:16 | The ERC-20 interface | The six functions + two events; what each guarantees. |
-| 0:16–0:22 | Don't roll your own | Historical bugs; inherit OpenZeppelin (ties to Lesson 7). |
-| 0:22–0:34 | Build `CampaignToken` | Inherit `ERC20` + `Ownable`; add cap + `mint`. Deploy to anvil. |
-| 0:34–0:42 | Interact via `cast` | `mint`, `balanceOf`, `transfer`; import into MetaMask. |
-| 0:42–0:50 | approve / transferFrom | The allowance pattern behind DEXes and staking. |
-| 0:50–0:57 | ERC-721 preview | `BackerBadge`: unique ids, `_safeMint`. |
-| 0:57–1:00 | Take-home | |
+## Badge uniqueness options
 
-## Talking points
-
-- **Standard = interface + expected behaviour.** ERC-20 is `totalSupply`,
-  `balanceOf`, `transfer`, `approve`, `transferFrom`, `allowance`, plus the
-  `Transfer`/`Approval` events. Implement them faithfully and everything
-  "just works."
-- **Inheritance over reimplementation.** `contract CampaignToken is ERC20,
-  Ownable` gives you the whole spec; you add only policy (a supply cap,
-  owner-only minting). This is the online course's "standardised contracts"
-  idea, modernised.
-- **Decimals.** ERC-20 amounts are integers scaled by `decimals()` (18 by
-  default). `1000e18` is a thousand whole tokens. A classic beginner trip-up.
-- **approve / transferFrom.** A user `approve`s a spender for an allowance; the
-  spender later `transferFrom`s within it. This two-step is how a DEX or staking
-  contract pulls your tokens. Mention the approve-race footgun and `Permit`
-  (EIP-2612) as further reading.
-- **ERC-721.** Same standards philosophy, but each token is a unique id with a
-  single owner. `_safeMint` checks the recipient can receive NFTs.
-- **Wallets already understand it.** Importing the token address into MetaMask
-  shows a balance with no extra work — the payoff of standards, made tangible.
+Flag mapping, `balanceOf` check (broken by transfers), deterministic id `uint160(backer)` (implemented), soulbound, flag inside the NFT.
 
 ## The code
 
-Foundry project in [`code/`](./code/) with OpenZeppelin installed:
+Foundry project in [`code/`](./code/):
 
-- [`src/CampaignToken.sol`](./code/src/CampaignToken.sol) — capped, mintable ERC-20.
-- [`src/BackerBadge.sol`](./code/src/BackerBadge.sol) — ERC-721 preview.
+- [`src/Escrow.sol`](./code/src/Escrow.sol) and [`src/Escrow.t.sol`](./code/src/Escrow.t.sol) — final ERC-20 Escrow and tests.
+- [`src/CampaignToken.sol`](./code/src/CampaignToken.sol) — capped ERC-20 standing in for a stablecoin.
+- [`src/BackerBadge.sol`](./code/src/BackerBadge.sol) — ERC-721, id = backer address.
+- [`src/BadgeEscrow.sol`](./code/src/BadgeEscrow.sol) and [`src/BadgeEscrow.t.sol`](./code/src/BadgeEscrow.t.sol) — Escrow with `claimBadge()`.
 
 ```bash
-forge install OpenZeppelin/openzeppelin-contracts
-forge build
+cd code
+forge install OpenZeppelin/openzeppelin-contracts foundry-rs/forge-std
+forge test -vvv
 ```
 
-## Allowance flow (also in slides)
-
-```mermaid
-sequenceDiagram
-  participant U as User
-  participant T as Token
-  participant D as DApp / spender
-  U->>T: approve(D, 100)
-  U->>D: request an action
-  D->>T: transferFrom(U, D, 100)
-  T-->>D: ok if allowance sufficient
-```
-
-## Hands-on
-
-Deploy `CampaignToken` to anvil, `mint` to two accounts, `transfer` between them,
-and read balances with `cast`. Import the token into MetaMask to see it appear.
-
-## Take-home
-
-Deploy `CampaignToken` to Sepolia, mint yourself some, and import it into
-MetaMask. Stretch: deploy `BackerBadge`, mint one to yourself, and view the NFT
-in a wallet or explorer.
+`refund()` now also requires the goal not to be reached, so a funded campaign cannot be refunded after a badge was claimed.
 
 ## Common pitfalls
 
-- Forgetting `decimals` scaling (sending `100` instead of `100e18`).
-- Assuming `transfer` moves someone else's tokens — that needs `transferFrom` +
-  allowance.
-- Reimplementing ERC-20 by hand and introducing a subtle bug.
-
-## Success check
-
-A working, standard-compliant token that a wallet recognises and can transfer.
+- Forgetting `decimals` scaling.
+- Assuming a contract is notified of an ERC-20 transfer.
+- Skipping the `msg.sender == token` check in a callback.
+- Infinite approvals.
+- Using `balanceOf` to enforce one badge per backer.
