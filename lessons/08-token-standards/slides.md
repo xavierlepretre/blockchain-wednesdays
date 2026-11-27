@@ -18,13 +18,13 @@ Lesson 8 · Ethereum & Solidity for developers
 
 <!--
 - Today we go back to our `Escrow` from Lesson 5.
-- We change it three times, and we change the Foundry tests from Lesson 6 each time.
-- Then we hand out NFTs to backers.
+- We change it a few times, and we change the Foundry tests from Lesson 6 each time.
+- Then we hand out NFT badges to backers.
 -->
 
 ---
 
-## Where we left the Escrow
+# Where we left the Escrow
 
 Lesson 5, ETH version
 
@@ -33,6 +33,7 @@ Lesson 5, ETH version
 - Backers send **ETH** — `payable`, `msg.value`
 - Goal is a number of **wei**
 - Refund and payout use a low-level `call`
+- What is wrong with a crowdfunding goal expressed in ETH?
 
 </v-clicks>
 
@@ -71,8 +72,8 @@ function refund() external {
 - Quick recap, nobody should be surprised by this code.
 - [click] Value comes in with the call.
 - [click] The goal is in wei.
-- [click] Money goes out with `call`, and we spent Lesson 7 on why that is delicate. The snippet swaps from `pledge()` to `refund()` to show the `call`.
-- Ask: what is wrong with a crowdfunding goal expressed in ETH?
+- [click] Money goes out with `call`, and we spent Lesson 7 on why that is delicate.
+- The snippet swaps from `pledge()` to `refund()` to show the `call`.
 -->
 
 ---
@@ -87,14 +88,16 @@ Ether is volatile
 - **January** — backers pledge, ETH is high
 - **March** — campaign closes, ETH is down 30% → beneficiary cannot pay the bills 😅
 - **Wanted** — a goal in something **stable**: USDC, DAI...
-- **Catch** — a token is not ETH. It is *another contract* keeping balances.
+- **Catch** — a token is not ETH. It is *another contract* tracking balances. → standards
 
 </v-clicks>
 
 <!--
 - Real example: 10 ETH was around 15k dollars at some points and 40k at others.
-- Stablecoins try to track a currency. Who knows how they do it? Collateral, algorithms, a company with a bank account. Not our topic today.
-- Key point: no `msg.value` for tokens. The Escrow will have to talk to the token contract.
+- [click:4] Stablecoins try to track a currency.
+- Who knows how they do it? Collateral, algorithms, a company with a bank account.
+- Not our topic today.
+- [click] Key point: no `msg.value` for tokens. The Escrow will have to talk to the token contract.
 - That is what standards are for.
 -->
 
@@ -103,11 +106,12 @@ layout: section
 ---
 
 # 1. What is an ERC?
+
 Rules everybody agreed to follow
 
 ---
 
-## EIP, ERC
+# EIP, ERC
 
 <v-clicks>
 
@@ -115,15 +119,16 @@ Rules everybody agreed to follow
 - **ERC** — the application-level category. How contracts *should look*.
 - **Lifecycle** — Draft → Review → Last Call → Final
 - **Number** — ERC-20 is proposal #20. Not "20th token".
-- **Not enforced** by the chain. A social contract: ~~trust~~ **interface + expected behaviour**.
+- **Not enforced** by the chain: a social contract: ~~trust~~ **interface + expected behaviour**.
 
 </v-clicks>
 
 <!--
-- Core protocol changes are EIPs too (EIP-1559 for fees). ERCs are the ones that do not touch consensus.
+- [click] Core protocol changes are EIPs too (EIP-1559 for fees).
+- [click] ERCs are the ones that do not touch consensus.
+- [click:2] ERC-20 was written by Fabian Vogelsteller in 2015. Became final in 2017.
+- [click] The standard says what the functions return and which events fire. Behaviour matters as much as signatures.
 - Nobody stops you from writing a token that does not follow ERC-20. Nobody will use it.
-- ERC-20 was written by Fabian Vogelsteller in 2015. Became final in 2017.
-- The standard says what the functions return and which events fire. Behaviour matters as much as signatures.
 -->
 
 ---
@@ -139,22 +144,30 @@ Rules everybody agreed to follow
 | **ERC-165** | "Do you support interface X?" |
 | **ERC-2612** | `permit`: approve with a signature |
 
+<v-clicks>
+
+- What do all of these have in common?
+
+</v-clicks>
+
 <!--
-- Today: ERC-20 and ERC-721. The others are for your curiosity.
+- Today: ERC-20, ERC-721, and ERC-165. The others are for your curiosity.
 - ERC-165 is how a contract announces which interface it supports. Wallets use it to detect NFTs.
-- Ask: what do all of these have in common? A shared interface so tools do not need to know your contract.
+- [click] A shared interface so tools do not need to know your contract.
 -->
 
 ---
 
-## ERC-20
+# ERC-20
 
 The interface
 
 ```solidity
 function totalSupply() external view returns (uint256);
+// mapping(address => uint256)
 function balanceOf(address account) external view returns (uint256);
 function transfer(address to, uint256 value) external returns (bool);
+// mapping(address => mapping (address => uint256))
 function allowance(address owner, address spender) external view returns (uint256);
 function approve(address spender, uint256 value) external returns (bool);
 function transferFrom(address from, address to, uint256 value) external returns (bool);
@@ -163,18 +176,24 @@ event Transfer(address indexed from, address indexed to, uint256 value);
 event Approval(address indexed owner, address indexed spender, uint256 value);
 ```
 
-*Optional: `name()`, `symbol()`, `decimals()`.*
+<v-clicks>
+
+- *Optional: `name()`, `symbol()`, `decimals()`.*
+- See parallels with Ether balance.
+
+</v-clicks>
 
 <!--
 - Six functions, two events. That is the whole standard.
 - A token is just a `mapping(address => uint256)` plus rules to move it around.
-- `Transfer` is how explorers and wallets index balances. Forget the event, you are invisible.
-- Optional metadata is optional in the spec, but everybody has it.
+- `Transfer` is how explorers and wallets index balances. If you forget the event, you are invisible.
+- [click] Optional metadata is optional in the spec, but everybody has it.
+- [click] Balance. Allowance?
 -->
 
 ---
 
-## Two ways to move tokens
+# Two ways to move tokens
 
 <div class="grid grid-cols-2 gap-8">
 <v-click>
@@ -201,15 +220,17 @@ Owner **authorises**. Spender **pulls**.
 </v-click>
 </div>
 
-<v-click>
+<v-clicks>
 
 <div class="mt-6 text-red-500">
 
-A contract is **not told** when it receives tokens. No `payable`, no `receive()`. The token just edits a mapping.
+A third-party contract is **not told** when it receives tokens. No `payable`, no `receive()`. The token contract just edits a mapping.
 
 </div>
 
-</v-click>
+Although it can be informed, if some functions are called.
+
+</v-clicks>
 
 <!--
 - [click] Plain transfer. Simple.
@@ -226,18 +247,18 @@ Two paths, one ledger
 
 ```mermaid {scale: 0.8}
 flowchart LR
-  O[Owner<br/>EOA]
-  S[Spender]
+  O[Owner<br/>EOA or SC]
+  S[Spender<br/>EOA or SC]
   subgraph T[Token contract]
     direction TB
     B[(balanceOf)]
     A[(allowance)]
   end
-  R[Receiving contract<br/>Escrow]
-  O -->|1 transfer| B
-  O -->|2 approve| A
-  S -->|3 transferFrom| B
-  A -.->|checked, then reduced| B
+  R[Receiving contract<br/>Escrow or EOA]
+  O -->|A transfer| B
+  O -->|B.1 approve| A
+  S -->|B.2 transferFrom| B
+  A -.->|checked| B
   B -.->|no call, no event for it| R
   style R fill:#fca5a5
 ```
@@ -258,11 +279,12 @@ flowchart LR
 - [click] Spender calls `transferFrom`: token checks the allowance, reduces it, edits the balances. Cheque cashed.
 - [click] The red box. The receiving contract appears in the mapping as an address, but its code never runs. Compare with sending ETH to a `payable` function.
 - Ask the room: so how does an Escrow know it was paid? Hold that thought, next slides.
+- What is the receiving contract is also the spender?
 -->
 
 ---
 
-## Decimals
+# Decimals
 
 Amounts are integers
 
@@ -275,7 +297,11 @@ Amounts are integers
 
 </v-clicks>
 
-<div class="mt-6 text-red-500">Sending `100` instead of `100e18` is the classic beginner trip-up. 🙃</div>
+<div class="mt-6 text-red-500">
+
+Sending `100` instead of `100e18` is the classic beginner trip-up. 🙃
+
+</div>
 
 <!--
 - Same idea as wei: 1 ETH is 1e18 wei.
@@ -285,7 +311,7 @@ Amounts are integers
 
 ---
 
-## Don't roll your own
+# Don't roll your own
 
 Inherit OpenZeppelin (→ Lesson 7)
 
@@ -316,26 +342,33 @@ contract CampaignToken is ERC20, Ownable {
 ```
 ````
 
+- **Whole standard** — one `is ERC20`
+
 <v-clicks at="1">
 
-- **Whole standard** — one `is ERC20`
 - **Owner** — who may mint
-- **Policy** — cap and `mint`. Only that is ours.
+- **Policy** — cap and `mint`. Only that is ours to write.
+- **Separation** — the token contract `!=` the escrow contract.
 
 </v-clicks>
 
 <!--
-- Approve races, tokens that forget to return `bool`, overflow: real bugs that cost real money.
-- [click] Inheriting gives the six functions and two events, audited.
+- What you have to face: approve races, tokens that forget to return `bool`, overflow: real bugs that cost real money.
+- Inheriting gives the six functions and two events, audited.
 - [click] Ownable from Lesson 7.
 - [click] We add policy only.
-- Our `CampaignToken` plays the stablecoin in the tests. In production we would pass the USDC address to the Escrow constructor.
+- Minting is the term used for creating new tokens.
+- The reverse is burn.
+- Our `CampaignToken` plays the stablecoin in the tests.
+- In staging and production we would pass the USDC address to the Escrow constructor.
 - Code is in `code/src/CampaignToken.sol`.
+- [click] Insist that we are starting to separate concerns.
+- Smart contracts are going to interact.
 -->
 
 ---
 
-## The plan
+# The plan
 
 Three versions of the Escrow
 
@@ -361,9 +394,59 @@ Naive: `transfer`, then `pledge()`
 
 ---
 
-## Step 1: Escrow
+# Step 1: Escrow
 
-Whatever arrived is mine
+Which token? Set once, in the constructor
+
+````md magic-move [Escrow.sol]
+```solidity
+uint256 public immutable goal;
+uint256 public immutable deadline;
+
+constructor(uint256 _goal, uint256 _deadline) {
+    goal = _goal;
+    beneficiary = msg.sender;
+    deadline = _deadline;
+}
+```
+```solidity
+IERC20 public immutable token;
+uint256 public immutable goal;
+uint256 public immutable deadline;
+
+constructor(IERC20 _token, uint256 _goal, uint256 _deadline) {
+    token = _token;
+    goal = _goal;
+    beneficiary = msg.sender;
+    deadline = _deadline;
+}
+```
+````
+
+<v-clicks at="1">
+
+- **`IERC20 token`** — the interface type, not `address`
+- **`immutable`** — fixed at deploy, cheap to read
+- **New parameter** — the deployer picks the token 🪙
+
+</v-clicks>
+
+<!--
+- Until now the Escrow only knew ETH. Now it must know which token it holds.
+- [click] Type it `IERC20`, not `address`.
+- The compiler then lets us call `balanceOf` and `transfer` directly.
+- No runtime check, only compile time goodies.
+- [click] Same reasoning as `goal` and `deadline`: one token per campaign, never changes. Ask: what if the owner could swap it later? Shout the answer.
+- Backers' balances would be in the wrong token. Wrong values. Totally broken.
+- [click] Tests pass our `CampaignToken`. Staging and production pass the USDC address.
+- Passing the address to `IERC20(...)` does not check anything. A wrong address fails later, on the first call.
+-->
+
+---
+
+# Step 1: pledge
+
+Whatever arrived recently is mine
 
 ````md magic-move [Escrow.sol]
 ```solidity
@@ -391,20 +474,19 @@ function pledge() external {
 
 - **No `payable`** — `msg.value` is gone
 - **Balance diff** — new tokens = `balanceOf(this) - totalPledged`
-- **Constructor** — takes the `IERC20 token`
 
 </v-clicks>
 
 <!--
 - [click] The function can no longer be `payable`. Sending ETH to it would be a mistake.
 - [click] We have no way to be told, so we measure. What is in my account minus what I already accounted for.
-- [click] The token address is `immutable`, set once.
 - Remember: `IERC20` is just the interface. We can call `balanceOf` on any contract that implements it.
+- Should event mention token address?
 -->
 
 ---
 
-## Step 1: paying out
+# Step 1: paying out
 
 ````md magic-move [Escrow.sol]
 ```solidity
@@ -412,27 +494,28 @@ function pledge() external {
 require(ok, SendFailed(beneficiary));
 ```
 ```solidity
-require(token.transfer(beneficiary, amount));
+require(token.transfer(beneficiary, amount), SendFailed(beneficiary));
 ```
 ````
 
-<v-clicks at="1">
+<v-clicks at="1" depth="2">
 
-- **No `call`** — the token moves balances, the recipient does not run code
-- **`SendFailed` error** — gone
+- **No `call`** — the token moves balances, the recipient does not run code, normally
+  - Still an interaction.
 - **Check the `bool`** — some tokens return `false` instead of reverting
+  - **`SendFailed` error** — sometimes not thrown if call reverts
 
 </v-clicks>
 
 <!--
 - Same for `refund` and the balance in `sendToBeneficiary`: `address(this).balance` becomes `token.balanceOf(address(this))`.
-- Side effect worth noticing: the reentrancy door from Lesson 7 is closed here, since a token transfer does not call the recipient.
+- Side effect worth noticing: is  the reentrancy door from Lesson 7 closed here? Since a token transfer does not call the recipient, normally.
 - Hold that thought, we open it again in step 2.
 -->
 
 ---
 
-## Step 1: tests
+# Step 1: tests
 
 `vm.deal` → `token.mint`
 
@@ -482,8 +565,8 @@ function test_Pledge_RecordsDeposit() public {
 </v-clicks>
 
 <!--
-- Test contract deploys the token, so it is the owner and can `mint`. No need for `vm.prank`.
-- [click] `vm.deal` gave ETH. Tokens do not live in the account state, so we mint through the token contract.
+- [click] Test contract deploys the token, so it is the owner and can `mint`. No need for `vm.prank`.
+- `vm.deal` gave ETH. Tokens do not live in the account state, so we mint through the token contract.
 - [click] Look at the two lines. Two transactions, in a real chain, separate blocks possibly.
 - [click] Every ETH assertion has a token twin.
 - Same for all the other tests: mechanical change. Show the diff in the repo if time.
@@ -491,7 +574,7 @@ function test_Pledge_RecordsDeposit() public {
 
 ---
 
-## Failure mode: stolen credit
+# Failure mode: stolen credit
 
 Two transactions, one gap
 
@@ -532,7 +615,7 @@ The token calls back the recipient
 
 ---
 
-## Safe transfer
+# Safe transfer
 
 Same idea as ERC-721 `safeTransferFrom`
 
@@ -545,7 +628,7 @@ Same idea as ERC-721 `safeTransferFrom`
 
 </v-clicks>
 
-```mermaid {scale: 0.7}
+```mermaid {scale: 0.9}
 sequenceDiagram
   participant A as Alice
   participant T as Token (ERC-1363)
@@ -564,20 +647,78 @@ sequenceDiagram
 
 ---
 
-## Step 2: Escrow
+# Step 2: constructor
+
+Same slot, wider type
+
+````md magic-move [Escrow.sol]
+```solidity
+IERC20 public immutable token;
+
+constructor(IERC20 _token, uint256 _goal, uint256 _deadline) {
+    token = _token;
+    ...
+}
+```
+```solidity
+IERC1363 public immutable token;
+
+constructor(IERC1363 _token, uint256 _goal, uint256 _deadline) {
+    token = _token;
+    ...
+}
+```
+````
+
+<v-clicks at="1">
+
+- **`IERC1363`** — extends `IERC20`, adds `transferAndCall`
+- **Same flow** — deployer passes the token, stored once
+- **Token side** — `CampaignToken is ERC20, ERC1363, Ownable`
+- **USDC?** — no `transferAndCall` 🙅♂
+
+</v-clicks>
+
+<!--
+- Only one word changes in the Escrow constructor. `IERC20` becomes `IERC1363`.
+- [click] The interface inherits `IERC20`, so `balanceOf` and `transfer` still compile.
+- [click] Nothing else moves. Still `immutable`, still set at deploy.
+- [click] The token must opt in. In `CampaignToken` we add OpenZeppelin's `ERC1363` to the inheritance list. No extra code to write.
+- [click] Ask: can we pass the USDC address now? Shout the answer. Not a real constraint on the compiler: the address is accepted, then `transferAndCall` fails at runtime. That is the "non-standard token" cost from the plan slide.
+- Code is in `code/src/Escrow.sol`.
+-->
+
+---
+
+# Step 2: pledge
 
 Receive, don't measure
 
 ````md magic-move [Escrow.sol]
 ```solidity
-function pledge() external {
-    uint256 amount = token.balanceOf(address(this)) - totalPledged;
-    require(0 < amount, ZeroPledge(msg.sender));
-    ...
+contract Escrow {
+    function pledge() external {
+        uint256 amount = token.balanceOf(address(this)) - totalPledged;
+        require(0 < amount, ZeroPledge(msg.sender));
+        ...
+    }
+}
+```
+```solidity
+contract Escrow {
+    function _pledge(address from, uint256 amount) internal {
+        require(0 < amount, ZeroPledge(from));
+        ...
+    }
 }
 ```
 ```solidity
 contract Escrow is IERC1363Receiver {
+    function _pledge(address from, uint256 amount) internal {
+        require(0 < amount, ZeroPledge(from));
+        ...
+    }
+
     function onTransferReceived(address, address from, uint256 amount, bytes calldata)
         external returns (bytes4)
     {
@@ -588,6 +729,11 @@ contract Escrow is IERC1363Receiver {
 ```
 ```solidity
 contract Escrow is IERC1363Receiver {
+    function _pledge(address from, uint256 amount) internal {
+        require(0 < amount, ZeroPledge(from));
+        ...
+    }
+
     function onTransferReceived(address, address from, uint256 amount, bytes calldata)
         external returns (bytes4)
     {
@@ -601,13 +747,19 @@ contract Escrow is IERC1363Receiver {
 
 <v-clicks at="1">
 
-- **Callback** — replaces `pledge()`. Checks move to internal `_pledge`.
-- **`msg.sender == token`** — or anyone credits themselves 🙅♂
+- **`_pledge`** — internal now. Inputs are arguments, not a balance diff
+- **Callback** — replaces `pledge()`. Calls `_pledge(from, amount)`.
+- **`msg.sender == token`** — or anyone credits themselves 🙅
 
 </v-clicks>
 
 <!--
-- [click] `pledge()` disappears. The checks on zero, goal and deadline move into `_pledge(from, amount)`.
+- [click] `pledge()` becomes `_pledge(from, amount)`.
+- Internal, so nobody outside can call it.
+- The checks on zero, goal and deadline stay in there.
+- No more `balanceOf(this) - totalPledged`. Who pledged and how much now arrive as arguments.
+- Note `ZeroPledge(from)`: `msg.sender` would be the token.
+- [click] The public entry point is the callback. The token calls it after the transfer, and it forwards to `_pledge`.
 - [click] The callback is a public function. Anyone can call it with any `from` and any `amount`. Only the token is allowed.
 - Ask: what would an attacker do without the check? Call it directly with `from = attacker` and a huge amount.
 - Return value is the function selector: the "I understand this" signal.
@@ -615,7 +767,7 @@ contract Escrow is IERC1363Receiver {
 
 ---
 
-## Step 2: tests
+# Step 2: tests
 
 New token, new entry point
 
@@ -625,6 +777,10 @@ vm.startPrank(alice);
 token.transfer(address(escrow), 100e18);
 escrow.pledge();
 vm.stopPrank();
+```
+```solidity
+vm.prank(alice);
+token.transferAndCall(address(escrow), 100e18);
 ```
 ```solidity
 vm.prank(alice);
@@ -658,7 +814,7 @@ function test_OnTransferReceived_Reverts_IfNotToken() public {
 
 ---
 
-## Step 2: why not stop here?
+# Step 2: why not stop here?
 
 Pros / cons?
 
@@ -667,7 +823,6 @@ Pros / cons?
 - **Token support** — USDC, USDT, DAI do **not** implement ERC-1363 ~~everywhere~~
 - **Silent loss** — a plain `transfer` to the Escrow still locks tokens
 - **Reentrancy** — token hands control to the recipient mid-transfer (→ Lesson 7)
-- **No third party** — nobody can pay on your behalf
 
 </v-clicks>
 
@@ -675,8 +830,10 @@ Pros / cons?
 
 <!--
 - Ask the room for pros and cons first.
-- The real world decides: we want USDC, and USDC has no `transferAndCall`.
 - The callback also enlarges the attack surface. Every callback is a place where unknown code runs in the middle of your logic.
+- [click] The real world decides: we want USDC, and USDC has no `transferAndCall`.
+- [click] Easy mistake.
+- [click] That's why tokens are reluctant.
 -->
 
 ---
@@ -684,11 +841,12 @@ layout: section
 ---
 
 # 4. Step 3
+
 `approve` + `transferFrom`
 
 ---
 
-## The allowance pattern
+# The allowance pattern
 
 The Escrow pulls
 
@@ -719,7 +877,7 @@ sequenceDiagram
 
 ---
 
-## Step 3: Escrow
+# Step 3: Escrow
 
 Pull with `SafeERC20`
 
@@ -764,7 +922,7 @@ function pledge(uint256 amount) external {
 
 ---
 
-## Step 3: tests
+# Step 3: tests
 
 Approve first
 
@@ -776,10 +934,8 @@ token.mint(bob, 1_000e18);
 ```solidity
 token.mint(alice, 1_000e18);
 token.mint(bob, 1_000e18);
-vm.prank(alice);
-token.approve(address(escrow), type(uint256).max);
-vm.prank(bob);
-token.approve(address(escrow), type(uint256).max);
+vm.prank(alice); token.approve(address(escrow), type(uint256).max);
+vm.prank(bob); token.approve(address(escrow), type(uint256).max);
 ```
 ```solidity
 function test_Pledge_Reverts_WithoutAllowance() public {
@@ -795,7 +951,7 @@ function test_Pledge_Reverts_WithoutAllowance() public {
 
 - **`setUp`** — approve once, tests stay short
 - **New failure** — no allowance, no pledge
-- **OZ errors** — `IERC20Errors` custom errors, match with the selector
+- **OpenZeppelin errors** — `IERC20Errors` custom errors, match with the selector
 
 </v-clicks>
 
@@ -803,12 +959,13 @@ function test_Pledge_Reverts_WithoutAllowance() public {
 - Test calls become `escrow.pledge(100e18)`.
 - [click] Max approval in tests is fine. In production, think twice.
 - [click] Also added `test_Pledge_Reverts_WhenBalanceTooLow` with `ERC20InsufficientBalance`.
+- Although this tests OpenZeppelin.
 - [click] Same `abi.encodeWithSelector` trick as Lesson 6.
 -->
 
 ---
 
-## What left the test file
+# What left the test file
 
 ETH → ERC-20
 
@@ -821,14 +978,14 @@ ETH → ERC-20
 | `ReentrancyAttacker` | ~~gone~~ no recipient callback |
 
 <!--
-- Ask: why can we drop the reentrancy test? An ERC-20 `transfer` never runs code on the recipient.
+- Ask: why can we drop the reentrancy test? An ERC-20 `transfer` never runs code on the recipient, supposedly.
 - A test that disappears because a risk disappeared is a good sign. Be careful though: with step 2's callback, we would have needed it again.
 - Added since: the 2 allowance and balance reverts, and one for `refund` after goal reached.
 -->
 
 ---
 
-## Allowance pitfalls
+# Allowance pitfalls
 
 Keep these in mind
 
@@ -848,6 +1005,8 @@ Keep these in mind
 - Fee-on-transfer: our `pledges` mapping would over-count. We accept only tokens we know.
 -->
 
+---
+hide: true
 ---
 
 ## The final code
@@ -887,11 +1046,11 @@ Each backer gets a token
 
 ---
 
-## ERC-721
+# ERC-721
 
 Unique instead of fungible
 
-| | ERC-20 | ERC-721 |
+| | ERC-20 | [ERC-721](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/token/ERC721/ERC721.sol) |
 | --- | --- | --- |
 | **Unit** | identical | unique `tokenId` |
 | **Who owns** | `balanceOf(account)` | `ownerOf(tokenId)` |
@@ -902,14 +1061,15 @@ Unique instead of fungible
 
 <!--
 - A token id has exactly one owner at a time. That is the invariant.
-- `tokenURI` points to JSON with name, image. Often on IPFS.
+- `tokenURI` points to JSON with name, image. Often content addressing, as on IPFS.
 - Same payoff as ERC-20: OpenSea, wallets, explorers show your NFT with zero integration.
 - Safe transfer is built in because NFTs sent to contracts that cannot handle them are stuck forever.
+- This lesson was learned with ERC-20.
 -->
 
 ---
 
-## `BackerBadge`
+# `BackerBadge`
 
 An NFT for supporters
 
@@ -933,22 +1093,22 @@ contract BackerBadge is ERC721, Ownable {
 
 <v-clicks at="1">
 
-- **Owner-only mint** — the owner will be the **Escrow**
+- **Owner-only [mint](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/token/ERC721/ERC721.sol#L253)** — the owner will be the **Escrow**
 - **Hand over** — `badge.transferOwnership(address(escrow))`
 
 </v-clicks>
 
 <!--
-- Same pattern as `CampaignToken`: OZ base, our policy.
-- Sequential ids `_nextId++` is the textbook version. Keep it in mind, we change it in a moment.
-- [click] Nobody except the Escrow can mint.
+- Same pattern as `CampaignToken`: OpenZeppelin base, our policy.
+- [click] Sequential ids `_nextId++` is the textbook version. Keep it in mind, we change it in a moment.
+- Nobody except the Escrow can mint.
 - [click] The deploy script does this. Do it in test `setUp` too.
 - Warning: this is the one-campaign version. `transferOwnership` gives the badge to exactly one Escrow. We fix that after option C.
 -->
 
 ---
 
-## Feature: claim a badge
+# Feature: claim a badge
 
 Backer calls, after success
 
@@ -980,7 +1140,7 @@ contract BadgeEscrow is Escrow {
 
 ---
 
-## Failure mode: two awards
+# Failure mode: two awards
 
 One backer, many badges
 
@@ -998,19 +1158,19 @@ One backer, many badges
 <div class="mt-6">Pros / cons? Which one survives <code>transferFrom</code>?</div>
 
 <!--
-- A: simplest, one more storage slot per backer. Fine.
-- B: tempting, and broken. Alice claims, sends the badge to Bob, `balanceOf(alice)` is 0 again, claims again. 🙃
-- C: ids are not sequential, but a second `_mint` of the same id fails. The standard gives us uniqueness for free. It survives transfers.
-- D: override `_update` to revert unless minting. Badge cannot be gifted or sold. Fits "proof of backing".
-- E: same as A, living in another contract.
-- F: reuses the existing `pledges` mapping, so no new storage slot. The second claim fails the `0 < pledges` check (`NotABacker`). Survives transfers. Tested: second claim, claim after transfer, refund and payout all behave.
+- [click] A: simplest, one more storage slot per backer. Fine.
+- [click] B: tempting, and broken. Alice claims, sends the badge to Bob, `balanceOf(alice)` is 0 again, claims again. 🙃
+- [click] C: ids are not sequential, but a second `_mint` of the same id fails. The standard gives us uniqueness for free. It survives transfers.
+- [click] D: override `_update` to revert unless minting. Badge cannot be gifted or sold. Fits "proof of backing".
+- [click] E: same as A, living in another contract. Reduces reusability of Badge contract.
+- [click] F: reuses the existing `pledges` mapping, so no new storage slot. The second claim fails the `0 < pledges` check (`NotABacker`). Survives transfers. Tested: second claim, claim after transfer, refund and payout all behave.
 - F is safe only because `pledge()` is closed once the goal is reached, so a backer cannot pledge again to re-arm the claim. It also erases the record of how much each backer gave (no tiers, no minimum-pledge check later) and `NotABacker` is a misleading error on a second claim. Reset before the mint (checks-effects-interactions).
 - We implement C.
 -->
 
 ---
 
-## Option C
+# Option C
 
 Id = address
 
@@ -1053,7 +1213,7 @@ function mint(address to) external onlyOwner returns (uint256 id) {
 
 ---
 
-## Test option C
+# Test option C
 
 The transfer trick fails
 
@@ -1084,7 +1244,7 @@ function test_ClaimBadge_Reverts_AfterTransferringBadge() public {
 
 ---
 
-## Design choice: many escrows
+# Design choice: many escrows
 
 One badge contract, any number of campaigns
 
@@ -1100,15 +1260,15 @@ One badge contract, any number of campaigns
 <!--
 - Real world: a platform runs many campaigns. Deploying a new NFT contract per campaign is wasteful and splits the collection.
 - [click] One `BackerBadge`, many `BadgeEscrow`. Same idea as one USDC contract, millions of holders.
-- [click:2] Break 1: we gave ownership to the first Escrow. The second one cannot mint. Shout the fix.
-- [click:3] Break 2: option C was too clever. The id only knows the backer, not the campaign.
-- [click:4] Two separate questions: access control and id. Take them one at a time.
+- [click] Break 1: we gave ownership to the first Escrow. The second one cannot mint. Shout the fix.
+- [click] Break 2: option C was too clever. The id only knows the backer, not the campaign.
+- [click] Two separate questions: access control and id. Take them one at a time.
 - Don't redeploy the badge per campaign. That is the "easy" answer. It works, it just loses the shared collection.
 -->
 
 ---
 
-## Fix 1: register the escrows
+# Fix 1: register the escrows
 
 Owner keeps ownership, escrows get a permission
 
@@ -1166,7 +1326,7 @@ function mint(address to) external returns (uint256 id) {
 
 ---
 
-## Fix 2: id from escrow and backer
+# Fix 2: id from escrow and backer
 
 One badge per backer per campaign
 
@@ -1207,7 +1367,7 @@ _mint(to, id);
 
 ---
 
-## Test: two campaigns
+# Test: two campaigns
 
 Same backer, same badge contract
 
@@ -1242,7 +1402,7 @@ function test_ClaimBadge_TwoEscrows_SameBackerGetsOneBadgeEach() public {
 
 ---
 
-## What an address rule cannot do
+# What an address rule cannot do
 
 Keep these in mind
 
@@ -1258,17 +1418,17 @@ Keep these in mind
 
 <!--
 - Refund fix is the one change to the Escrow rule vs Lesson 5: after the deadline, you could refund even if the goal was met. We close that.
-- Sybil: whoever wants many badges makes many wallets. Money cost per badge is the pragmatic defence.
-- `_safeMint` is not wrong, it is a trade-off. If backers are contracts you may want it.
+- [click] Sybil: whoever wants many badges makes many wallets. Money cost per badge is the pragmatic defence.
+- [click:2] `_safeMint` is not wrong, it is a trade-off. If backers are contracts you may want it.
 -->
 
 ---
 
-## ERC-165
+# ERC-165
 
 "Do you support interface X?"
 
-````md magic-move [IERC165.sol]
+````md magic-move
 ```solidity
 interface IERC165 {
     function supportsInterface(bytes4 interfaceId) external view returns (bool);
@@ -1302,7 +1462,7 @@ bytes4 id = type(IBadgeEscrow).interfaceId; // 0x56e56942
 
 ---
 
-## Idea: ask the escrow
+# Idea: ask the escrow
 
 Genius idea, or bad idea?
 
@@ -1385,7 +1545,7 @@ function mint(address to) external returns (uint256 id) {
 
 ---
 
-## Failure mode: fake escrow
+# Failure mode: fake escrow
 
 Who answers the question?
 
@@ -1421,7 +1581,7 @@ contract FakeEscrow {
 
 ---
 
-## Fix 3: check at registration
+# Fix 3: check at registration
 
 Keep the allowlist. Add the question.
 
@@ -1473,7 +1633,7 @@ contract BadgeEscrow is Escrow, ERC165, IBadgeEscrow {
 
 ---
 
-## Test: bad registrations
+# Test: bad registrations
 
 Three ways to get it wrong
 
