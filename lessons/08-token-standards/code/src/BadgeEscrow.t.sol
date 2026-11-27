@@ -22,7 +22,7 @@ contract BadgeEscrowTest is Test {
         token = new CampaignToken(1_000_000e18);
         badge = new BackerBadge();
         escrow = new BadgeEscrow(token, badge, GOAL, DEADLINE);
-        badge.transferOwnership(address(escrow));
+        badge.addEscrow(address(escrow));
 
         address[3] memory users = [alice, bob, carol];
         for (uint256 i; i < users.length; i++) {
@@ -88,7 +88,49 @@ contract BadgeEscrowTest is Test {
 
     function test_Badge_CannotBeMintedDirectly() public {
         vm.prank(alice);
-        vm.expectRevert();
+        vm.expectRevert(abi.encodeWithSelector(BackerBadge.NotAnEscrow.selector, alice));
         badge.mint(alice);
+    }
+
+    function test_Badge_UnregisteredEscrowCannotMint() public {
+        BadgeEscrow rogue = new BadgeEscrow(token, badge, GOAL, DEADLINE);
+        vm.prank(alice);
+        token.approve(address(rogue), type(uint256).max);
+        vm.prank(alice);
+        rogue.pledge(GOAL);
+        vm.prank(alice);
+        vm.expectRevert(abi.encodeWithSelector(BackerBadge.NotAnEscrow.selector, address(rogue)));
+        rogue.claimBadge();
+    }
+
+    /// Same backer, two campaigns, one badge contract: two distinct badges.
+    function test_ClaimBadge_TwoEscrows_SameBackerGetsOneBadgeEach() public {
+        BadgeEscrow escrow2 = new BadgeEscrow(token, badge, GOAL, DEADLINE);
+        badge.addEscrow(address(escrow2));
+        vm.startPrank(alice);
+        token.approve(address(escrow2), type(uint256).max);
+        escrow.pledge(GOAL);
+        escrow2.pledge(GOAL);
+        uint256 id1 = escrow.claimBadge();
+        uint256 id2 = escrow2.claimBadge();
+        vm.stopPrank();
+
+        assertTrue(id1 != id2);
+        assertEq(badge.balanceOf(alice), 2);
+        assertEq(badge.campaignOf(id1), address(escrow));
+        assertEq(badge.campaignOf(id2), address(escrow2));
+    }
+
+    /// A second claim on the same escrow is still refused.
+    function test_ClaimBadge_TwoEscrows_SecondClaimStillReverts() public {
+        BadgeEscrow escrow2 = new BadgeEscrow(token, badge, GOAL, DEADLINE);
+        badge.addEscrow(address(escrow2));
+        vm.startPrank(alice);
+        token.approve(address(escrow2), type(uint256).max);
+        escrow2.pledge(GOAL);
+        escrow2.claimBadge();
+        vm.expectRevert(abi.encodeWithSelector(BackerBadge.AlreadyAwarded.selector, alice));
+        escrow2.claimBadge();
+        vm.stopPrank();
     }
 }

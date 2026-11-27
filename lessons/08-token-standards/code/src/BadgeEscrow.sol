@@ -6,7 +6,8 @@ import {Escrow} from "./Escrow.sol";
 import {BackerBadge} from "./BackerBadge.sol";
 
 /// @title BadgeEscrow — Escrow that awards one BackerBadge per successful backer
-/// @dev The badge contract must be owned by this escrow (`badge.transferOwnership(escrow)`).
+/// @dev The badge owner must register this escrow first (`badge.addEscrow(escrow)`).
+///      Several escrows can share one badge contract.
 contract BadgeEscrow is Escrow {
     BackerBadge public immutable badge;
 

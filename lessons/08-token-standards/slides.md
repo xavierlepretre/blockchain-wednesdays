@@ -860,7 +860,7 @@ code/
 │   ├── Escrow.sol          # allowance version
 │   ├── Escrow.t.sol        # its tests
 │   ├── CampaignToken.sol   # our "stablecoin"
-│   ├── BackerBadge.sol     # ERC-721, next
+│   ├── BackerBadge.sol     # ERC-721, shared by many escrows
 │   ├── BadgeEscrow.sol     # Escrow + badges
 │   └── BadgeEscrow.t.sol
 └── foundry.toml
@@ -869,7 +869,7 @@ code/
 ```bash
 cd lessons/08-token-standards/code
 forge install OpenZeppelin/openzeppelin-contracts foundry-rs/forge-std
-forge test -vvv     # 19 tests pass
+forge test -vvv     # 22 tests pass
 ```
 
 <!--
@@ -943,6 +943,7 @@ contract BackerBadge is ERC721, Ownable {
 - Sequential ids `_nextId++` is the textbook version. Keep it in mind, we change it in a moment.
 - [click] Nobody except the Escrow can mint.
 - [click] The deploy script does this. Do it in test `setUp` too.
+- Warning: this is the one-campaign version. `transferOwnership` gives the badge to exactly one Escrow. We fix that after option C.
 -->
 
 ---
@@ -1077,7 +1078,166 @@ function test_ClaimBadge_Reverts_AfterTransferringBadge() public {
 
 <!--
 - Nice exercise: change the check to option B in the code and watch this test go red.
-- Six tests in `BadgeEscrow.t.sol`, run them.
+- Six tests in `BadgeEscrow.t.sol` at this stage, run them.
+- Hold on to the question: Alice backs two campaigns. What happens? Next slide.
+-->
+
+---
+
+## Design choice: many escrows
+
+One badge contract, any number of campaigns
+
+<v-clicks>
+
+- **Why** — one collection in wallets and OpenSea, not one per campaign
+- **Break 1** — `Ownable` has one owner. Only one Escrow can mint
+- **Break 2** — id = address. Alice backs campaign 2 → `AlreadyAwarded` 🙅‍♂️
+- **Question** — who may mint now? What is the id?
+
+</v-clicks>
+
+<!--
+- Real world: a platform runs many campaigns. Deploying a new NFT contract per campaign is wasteful and splits the collection.
+- [click] One `BackerBadge`, many `BadgeEscrow`. Same idea as one USDC contract, millions of holders.
+- [click:2] Break 1: we gave ownership to the first Escrow. The second one cannot mint. Shout the fix.
+- [click:3] Break 2: option C was too clever. The id only knows the backer, not the campaign.
+- [click:4] Two separate questions: access control and id. Take them one at a time.
+- Don't redeploy the badge per campaign. That is the "easy" answer. It works, it just loses the shared collection.
+-->
+
+---
+
+## Fix 1: register the escrows
+
+Owner keeps ownership, escrows get a permission
+
+````md magic-move [BackerBadge.sol]
+```solidity
+function mint(address to) external onlyOwner returns (uint256 id) {
+    id = uint256(uint160(to));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    _mint(to, id);
+}
+```
+```solidity
+mapping(address escrow => bool) public isEscrow;
+
+function addEscrow(address escrow) external onlyOwner {
+    isEscrow[escrow] = true;
+}
+
+function mint(address to) external returns (uint256 id) {
+    id = uint256(uint160(to));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    _mint(to, id);
+}
+```
+```solidity
+error NotAnEscrow(address caller);
+
+function mint(address to) external returns (uint256 id) {
+    require(isEscrow[msg.sender], NotAnEscrow(msg.sender));
+    id = uint256(uint160(to));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    _mint(to, id);
+}
+```
+````
+
+<v-clicks at="1">
+
+- **Allowlist** — `isEscrow[addr]`, set by the owner only
+- **Caller check** — `onlyOwner` → `isEscrow[msg.sender]`
+- **New flow** — deploy escrow → `badge.addEscrow(escrow)`. No more `transferOwnership`
+
+</v-clicks>
+
+<div class="mt-6 text-red-500">Owner can register <b>any</b> address, an EOA included. Trust the owner, or make it a multisig.</div>
+
+<!--
+- [click] Same pattern as a minter role. OpenZeppelin `AccessControl` with `MINTER_ROLE` does the same with more features. A mapping is enough for us.
+- [click] `msg.sender` inside `mint` is the Escrow, not the backer. The Escrow calls the badge, so the badge knows which campaign is asking. Reconnect to Lesson 5: `msg.sender` is the immediate caller.
+- [click] Order matters: the escrow address exists only after deployment, so registration is a second transaction. The deploy script does both (→ Lesson 9).
+- Ask: what if a campaign is cancelled or buggy? We have no `removeEscrow`. Stretch exercise.
+- Ask: who is the owner now? The deployer. Hand it to a multisig in production.
+- Forgetting `addEscrow` is the likeliest mistake. `claimBadge` then reverts with `NotAnEscrow`. Tested.
+-->
+
+---
+
+## Fix 2: id from escrow and backer
+
+One badge per backer per campaign
+
+````md magic-move [BackerBadge.sol]
+```solidity
+id = uint256(uint160(to));
+```
+```solidity
+id = uint256(keccak256(abi.encode(msg.sender, to)));
+```
+```solidity
+mapping(uint256 id => address escrow) public campaignOf;
+
+id = uint256(keccak256(abi.encode(msg.sender, to)));
+require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+campaignOf[id] = msg.sender;
+_mint(to, id);
+```
+````
+
+<v-clicks at="1">
+
+- **Hash** — `keccak256(escrow, backer)` → one id per pair
+- **Remember** — `campaignOf[id]` says which campaign the badge is for
+
+</v-clicks>
+
+<div class="mt-6">Address is 160 bits. Two addresses are 320. A <code>uint256</code> has <b>256</b>.</div>
+
+<!--
+- [click] Why hash: two addresses do not fit in one `uint256`. Hashing squeezes them in. Collisions are not a practical concern with keccak256 (→ Lesson 1).
+- Cost: the id no longer tells you who the backer is. Before, we could cast the id back to an address. That is why we add the mapping.
+- [click] `campaignOf` is how a frontend or `tokenURI` finds the campaign. One extra storage write per mint.
+- Same duplicate check as before, now scoped per escrow. Transfer trick still fails: `_ownerOf` stays non-zero.
+- Alternative: keep sequential ids and `mapping(address escrow => mapping(address backer => bool)) claimed`. Option A, scoped. Simple too. Ask the room which they prefer. Trade-off: a flag is one more slot, a hash costs nothing extra to store but loses reversibility.
+- Why `abi.encode` and not `abi.encodePacked`: fixed-size addresses, so no ambiguity either way. `encode` is the safe default.
+-->
+
+---
+
+## Test: two campaigns
+
+Same backer, same badge contract
+
+```solidity
+function test_ClaimBadge_TwoEscrows_SameBackerGetsOneBadgeEach() public {
+    BadgeEscrow escrow2 = new BadgeEscrow(token, badge, GOAL, DEADLINE);
+    badge.addEscrow(address(escrow2));
+    // alice approves, pledges GOAL to both, then:
+    uint256 id1 = escrow.claimBadge();
+    uint256 id2 = escrow2.claimBadge();
+
+    assertTrue(id1 != id2);
+    assertEq(badge.balanceOf(alice), 2);
+    assertEq(badge.campaignOf(id1), address(escrow));
+}
+```
+
+<v-clicks>
+
+- **Rogue escrow** — never registered → `NotAnEscrow`
+- **Still once** — second claim on the *same* escrow reverts
+- **Direct `mint`** — a stranger gets `NotAnEscrow` now, not an `Ownable` error
+
+</v-clicks>
+
+<!--
+- Three new tests, plus one changed: `test_Badge_CannotBeMintedDirectly` expects `NotAnEscrow`. Nine in `BadgeEscrow.t.sol`, 22 in total.
+- Exercise: remove `addEscrow` in `setUp` and watch every claim test go red.
+- Exercise: go back to `uint160(to)` and watch the two-campaign test fail with `AlreadyAwarded`.
+- Anyone can deploy their own `BadgeEscrow` pointing at our badge. It can pledge, it cannot mint. That is what the allowlist buys us.
 -->
 
 ---
@@ -1088,7 +1248,7 @@ Keep these in mind
 
 <v-clicks>
 
-- **Sybil** — one address ≠ one person. 5 wallets, 5 badges. Mitigation: **minimum pledge**.
+- **Sybil** — one address ≠ one person. 5 wallets, 5 badges per campaign. Mitigation: **minimum pledge**.
 - **Refund after claim** — claim, then refund = free badge. So `refund()` now needs `totalPledged < goal`.
 - **`_safeMint`** — calls `onERC721Received` on the backer: a callback again (→ Lesson 7). We use `_mint`.
 
@@ -1116,5 +1276,6 @@ Next lesson: deploy scripts, verification, and key safety.
 
 <!--
 - Stretch: implement option D (soulbound) and see which tests change.
+- Stretch: add `removeEscrow` to `BackerBadge`. What happens to badges already minted?
 - Bring your answers to Lesson 9.
 -->
