@@ -1263,6 +1263,245 @@ Keep these in mind
 -->
 
 ---
+
+## ERC-165
+
+"Do you support interface X?"
+
+````md magic-move [IERC165.sol]
+```solidity
+interface IERC165 {
+    function supportsInterface(bytes4 interfaceId) external view returns (bool);
+}
+```
+```solidity
+interface IBadgeEscrow {
+    function claimBadge() external returns (uint256 id);
+}
+```
+```solidity
+bytes4 id = type(IBadgeEscrow).interfaceId; // 0x56e56942
+```
+````
+
+<v-clicks at="1">
+
+- **Interface** — a list of function signatures. Ours has one: `claimBadge()`
+- **Id** — the selectors XORed together. `type(I).interfaceId` computes it
+- **Already in use** — ERC-721 answers `true` to `0x80ac58cd`. Wallets and marketplaces ask before they treat a contract as an NFT
+
+</v-clicks>
+
+<!--
+- [click] Back to the table at the start: ERC-165 is the "do you speak this?" question. One function, one `bool`.
+- [click] Our badge expects something from the escrow: `claimBadge()`. Write that down as an interface. Nothing new for Solidity, it is the interface idea from Lesson 4.
+- [click] The id is a `bytes4`. With one function, it is just that function's selector: `0x56e56942`. With several, XOR them. Do not compute by hand, the compiler does it.
+- ERC-721 does the same: `supportsInterface(0x80ac58cd)` is `true` on any NFT contract. Show it on Etherscan, "Read contract", if time allows.
+- Ask: we have an allowlist and an `addEscrow` call to forget. Could the badge simply ask the caller "are you an escrow?" instead?
+-->
+
+---
+
+## Idea: ask the escrow
+
+Genius idea, or bad idea?
+
+````md magic-move [BackerBadge.sol]
+```solidity
+function mint(address to) external returns (uint256 id) {
+    require(isEscrow[msg.sender], NotAnEscrow(msg.sender));
+    id = uint256(keccak256(abi.encode(msg.sender, to)));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    campaignOf[id] = msg.sender;
+    _mint(to, id);
+}
+```
+```solidity
+function mint(address to) external returns (uint256 id) {
+    require(
+        IERC165(msg.sender).supportsInterface(type(IBadgeEscrow).interfaceId),
+        NotAnEscrow(msg.sender)
+    );
+    id = uint256(keccak256(abi.encode(msg.sender, to)));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    campaignOf[id] = msg.sender;
+    _mint(to, id);
+}
+```
+```solidity
+function mint(address to) external returns (uint256 id) {
+    require(
+        IERC165(msg.sender).supportsInterface(type(IBadgeEscrow).interfaceId),
+        NotAnEscrow(msg.sender)
+    );
+    id = uint256(keccak256(abi.encode(msg.sender, to)));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    campaignOf[id] = msg.sender;
+    _mint(to, id);
+}
+```
+```solidity
+function mint(address to) external returns (uint256 id) {
+    require(
+        IERC165(msg.sender).supportsInterface(type(IBadgeEscrow).interfaceId),
+        NotAnEscrow(msg.sender)
+    );
+    id = uint256(keccak256(abi.encode(msg.sender, to)));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    campaignOf[id] = msg.sender;
+    _mint(to, id);
+}
+```
+```solidity
+function mint(address to) external returns (uint256 id) {
+    id = uint256(keccak256(abi.encode(msg.sender, to)));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    campaignOf[id] = msg.sender;
+    _mint(to, id);
+    require(
+        IERC165(msg.sender).supportsInterface(type(IBadgeEscrow).interfaceId),
+        NotAnEscrow(msg.sender)
+    );
+}
+```
+````
+
+<v-clicks at="1">
+
+- **No allowlist** — `isEscrow` and `addEscrow` are gone
+- **New flow** — deploy escrow → done. Nothing to forget 👍
+- **Caller check** — the caller must announce `IBadgeEscrow`
+- **Interaction** — should appear at the end
+
+</v-clicks>
+
+<!--
+- Let the room argue for a minute. Pros / cons? Trade-offs?
+- [click] No more `isEscrow`, no owner, no second transaction. Tempting.
+- [click] The deploy script gets shorter and the "forgot `addEscrow`" mistake disappears.
+- [click] Same `msg.sender` trick as before. The badge asks the caller about itself.
+- Do not reveal the problem yet. Ask: who answers the question? The caller. Is the caller trustworthy?
+-->
+
+---
+
+## Failure mode: fake escrow
+
+Who answers the question?
+
+```solidity
+contract FakeEscrow {
+    function supportsInterface(bytes4) external pure returns (bool) {
+        return true; // yes to everything 🙃
+    }
+
+    function mintTo(BackerBadge badge, address to) external {
+        badge.mint(to); // no pledge, no goal, no campaign
+    }
+}
+```
+
+<v-clicks>
+
+- **Self-declared** — the contract grades its own homework
+- **Free** — ten lines, no tokens pledged, no goal reached
+- **Result** — badges for anyone, from any contract that says "yes"
+
+</v-clicks>
+
+<div class="mt-6 text-red-500">ERC-165 tells you what a contract <b>claims</b>. Not whether to trust it.</div>
+
+<!--
+- [click] The interface check is an honest-mistake detector. An attacker simply lies.
+- [click] The cost to attack is a deploy. Compare with the allowlist: the attacker would need the owner's signature.
+- [click] A badge that anyone can mint is worth nothing. Remember what it is for: proof that you backed a campaign.
+- Same lesson as `onERC721Received` and ERC-1363 callbacks: the other side of an external call is code you do not control (→ Lesson 7).
+- Real-world: marketplaces use ERC-165 to decide how to *display* a contract, not whether to *trust* it.
+-->
+
+---
+
+## Fix 3: check at registration
+
+Keep the allowlist. Add the question.
+
+````md magic-move [BackerBadge.sol]
+```solidity
+function addEscrow(address escrow) external onlyOwner {
+    isEscrow[escrow] = true;
+}
+```
+```solidity
+error NotABadgeEscrow(address account);
+
+function addEscrow(address escrow) external onlyOwner {
+    require(
+        ERC165Checker.supportsInterface(escrow, type(IBadgeEscrow).interfaceId),
+        NotABadgeEscrow(escrow)
+    );
+    isEscrow[escrow] = true;
+}
+```
+```solidity
+// BadgeEscrow.sol
+contract BadgeEscrow is Escrow, ERC165, IBadgeEscrow {
+    function supportsInterface(bytes4 id) public view override returns (bool) {
+        return id == type(IBadgeEscrow).interfaceId || super.supportsInterface(id);
+    }
+}
+```
+````
+
+<v-clicks at="1">
+
+- **Who asks** — the owner, once, at registration. Not every caller on every `mint`
+- **`ERC165Checker`** — OpenZeppelin helper. An EOA or a wrong contract gives `false`, not a revert
+- **Escrow side** — `BadgeEscrow` answers `true` for `IBadgeEscrow`. OpenZeppelin's `ERC165` handles the rest
+
+</v-clicks>
+
+<div class="mt-6 text-red-500">Still an allowlist. The check catches <b>mistakes</b>, not attackers.</div>
+
+<!--
+- Ask: what was the red warning on the Fix 1 slide? The owner can register any address, an EOA included. This closes that gap.
+- [click] The attacker is still locked out of `mint`: the fake escrow is not on the list. The owner is the trust anchor, as before.
+- [click] Why `ERC165Checker` and not `IERC165(escrow).supportsInterface(...)`: a high-level call to an address with no code reverts, with no useful error. The checker uses a `staticcall` with a gas cap and returns `false`. Show both if time allows.
+- [click] Both sides now speak the same interface. If we rename `claimBadge`, the id changes and registration fails loudly. That is a feature.
+- Option for the stretch: remove `addEscrow` for good with an `EscrowFactory`. The factory deploys each `BadgeEscrow` and registers it. The badge trusts one address, the factory, and the factory only ever deploys our code. No manual step, no fake escrows. It costs one more contract, and it lines up with the deploy scripts of Lesson 9.
+- Why not the factory today: one more contract on top of an already long lesson. Mention it, move on.
+-->
+
+---
+
+## Test: bad registrations
+
+Three ways to get it wrong
+
+```solidity
+function test_AddEscrow_Reverts_ForEOA() public {
+    vm.expectRevert(abi.encodeWithSelector(BackerBadge.NotABadgeEscrow.selector, alice));
+    badge.addEscrow(alice);
+}
+```
+
+<v-clicks>
+
+- **EOA** — `addEscrow(alice)` → `NotABadgeEscrow`
+- **Wrong contract** — `addEscrow(address(token))` → `NotABadgeEscrow`
+- **Fake escrow** — says "yes", never registered → `NotAnEscrow` on `mint`
+
+</v-clicks>
+
+<!--
+- Four new tests in `BadgeEscrow.t.sol`: EOA, wrong contract, fake escrow, and one that checks `BadgeEscrow` itself answers `true`. Thirteen there, 26 in total.
+- [click] Alice is an EOA. No code, no answer, `false`.
+- [click] The token is a contract, but it speaks ERC-20, not `IBadgeEscrow`.
+- [click] The fake escrow answers `true` to everything, and still cannot mint. The allowlist does the work, ERC-165 does not.
+- Exercise: delete `onlyOwner` from `addEscrow`. Which test goes red? None of the new ones. Ask why, and what that tells us about what ERC-165 protects.
+- Exercise: rename `claimBadge` in `IBadgeEscrow` and watch every registration fail.
+-->
+
+---
 layout: center
 ---
 

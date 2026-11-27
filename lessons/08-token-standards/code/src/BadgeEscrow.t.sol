@@ -4,7 +4,19 @@ pragma solidity ^0.8.34;
 import {Test} from "forge-std/Test.sol";
 import {BadgeEscrow} from "./BadgeEscrow.sol";
 import {BackerBadge} from "./BackerBadge.sol";
+import {IBadgeEscrow} from "./IBadgeEscrow.sol";
 import {CampaignToken} from "./CampaignToken.sol";
+
+/// Claims to be an escrow. Says yes to every ERC-165 question, mints whatever it likes.
+contract FakeEscrow {
+    function supportsInterface(bytes4) external pure returns (bool) {
+        return true;
+    }
+
+    function mintTo(BackerBadge badge, address to) external returns (uint256) {
+        return badge.mint(to);
+    }
+}
 
 contract BadgeEscrowTest is Test {
     BadgeEscrow internal escrow;
@@ -132,5 +144,28 @@ contract BadgeEscrowTest is Test {
         vm.expectRevert(abi.encodeWithSelector(BackerBadge.AlreadyAwarded.selector, alice));
         escrow2.claimBadge();
         vm.stopPrank();
+    }
+
+    /// Announcing the interface is not enough: the owner has not registered the fake.
+    function test_Badge_FakeEscrowClaimingInterfaceCannotMint() public {
+        FakeEscrow fake = new FakeEscrow();
+        assertTrue(fake.supportsInterface(type(IBadgeEscrow).interfaceId));
+        vm.expectRevert(abi.encodeWithSelector(BackerBadge.NotAnEscrow.selector, address(fake)));
+        fake.mintTo(badge, alice);
+    }
+
+    function test_AddEscrow_Reverts_ForEOA() public {
+        vm.expectRevert(abi.encodeWithSelector(BackerBadge.NotABadgeEscrow.selector, alice));
+        badge.addEscrow(alice);
+    }
+
+    function test_AddEscrow_Reverts_ForContractWithoutInterface() public {
+        vm.expectRevert(abi.encodeWithSelector(BackerBadge.NotABadgeEscrow.selector, address(token)));
+        badge.addEscrow(address(token));
+    }
+
+    function test_BadgeEscrow_SupportsItsInterface() public view {
+        assertTrue(escrow.supportsInterface(type(IBadgeEscrow).interfaceId));
+        assertTrue(escrow.supportsInterface(0x01ffc9a7)); // ERC-165 itself
     }
 }

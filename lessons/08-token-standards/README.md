@@ -40,6 +40,7 @@ Foundry project in [`code/`](./code/):
 - [`src/CampaignToken.sol`](./code/src/CampaignToken.sol) — capped ERC-20 standing in for a stablecoin.
 - [`src/BackerBadge.sol`](./code/src/BackerBadge.sol) — ERC-721, id = backer address.
 - [`src/BadgeEscrow.sol`](./code/src/BadgeEscrow.sol) and [`src/BadgeEscrow.t.sol`](./code/src/BadgeEscrow.t.sol) — Escrow with `claimBadge()`.
+- [`src/IBadgeEscrow.sol`](./code/src/IBadgeEscrow.sol) — the interface the badge expects. `BackerBadge.addEscrow` checks it with ERC-165 (catches mistakes, not attackers: the allowlist still decides who can mint).
 
 ```bash
 cd code
