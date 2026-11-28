@@ -160,7 +160,7 @@ Rules everybody agreed to follow
 
 # ERC-20
 
-The interface
+The [interface](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/token/ERC20/IERC20.sol)
 
 ```solidity
 function totalSupply() external view returns (uint256);
@@ -245,28 +245,55 @@ Although it can be informed, if some functions are called.
 
 Two paths, one ledger
 
-```mermaid {scale: 0.8}
+<div v-if="$clicks <= 2">
+
+```mermaid {scale: 0.7}
+%%{init: {"flowchart": {"nodeSpacing": 8}}}%%
 flowchart LR
-  O[Owner<br/>EOA or SC]
-  S[Spender<br/>EOA or SC]
+  O[Owner: EOA or SC]
   subgraph T[Token contract]
     direction TB
     B[(balanceOf)]
-    A[(allowance)]
+    TR[Fn transfer]
   end
   R[Receiving contract<br/>Escrow or EOA]
-  O -->|A transfer| B
-  O -->|B.1 approve| A
-  S -->|B.2 transferFrom| B
-  A -.->|checked| B
+  O -->|transaction| TR
+  TR -->|adjust| B
+  TR -.->|no call, no event for it| R
+  style R fill:#fca5a5
+```
+
+</div>
+<div v-if="2 < $clicks">
+
+```mermaid {scale: 0.7}
+%%{init: {"flowchart": {"nodeSpacing": 5}}}%%
+flowchart LR
+  O[Owner: EOA or SC]
+  S[Spender: EOA or SC]
+  subgraph T[Token contract]
+    direction TB
+    A[(allowance)]
+    B[(balanceOf)]
+    AP[approve]
+    TR[Fn transferFrom]
+  end
+  R[Receiving contract<br/>Escrow or EOA]
+  O -->|transaction 1| AP
+  AP -->|adjust| A
+  S -->|transaction 2| TR
+  TR -->|consume| A
+  TR -->|adjust| B
   B -.->|no call, no event for it| R
   style R fill:#fca5a5
 ```
 
+</div>
 <v-clicks>
 
 - **Token contract** — owns the state. *Balances and allowances live here, not in your wallet.*
-- **Owner** — `transfer` moves own tokens. `approve` only writes an allowance.
+- **Owner** — `transfer` moves own tokens.
+- **Owner** — `approve` only writes an allowance.
 - **Spender** — `transferFrom` pulls up to the allowance.
 - **Receiving contract** — ~~notified~~ **blind**. Nothing runs on its side.
 
@@ -334,8 +361,22 @@ contract CampaignToken is ERC20, Ownable {
         cap = cap_;
     }
 
+    function mint(address to, uint256 amount) external {
+        if (cap < totalSupply() + amount) revert CapExceeded(totalSupply() + amount, cap);
+        _mint(to, amount);
+    }
+}
+```
+```solidity
+contract CampaignToken is ERC20, Ownable {
+    uint256 public immutable cap;
+
+    constructor(uint256 cap_) ERC20("Campaign Token", "CMP") Ownable(msg.sender) {
+        cap = cap_;
+    }
+
     function mint(address to, uint256 amount) external onlyOwner {
-        if (totalSupply() + amount > cap) revert CapExceeded(totalSupply() + amount, cap);
+        if (cap < totalSupply() + amount) revert CapExceeded(totalSupply() + amount, cap);
         _mint(to, amount);
     }
 }
@@ -348,6 +389,7 @@ contract CampaignToken is ERC20, Ownable {
 
 - **Owner** — who may mint
 - **Policy** — cap and `mint`. Only that is ours to write.
+- **Enforcement** — only owner mints.
 - **Separation** — the token contract `!=` the escrow contract.
 
 </v-clicks>
@@ -425,7 +467,7 @@ constructor(IERC20 _token, uint256 _goal, uint256 _deadline) {
 
 <v-clicks at="1">
 
-- **`IERC20 token`** — the interface type, not `address`
+- **`IERC20 token`** — the [interface](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/token/ERC20/IERC20.sol) type, not `address`
 - **`immutable`** — fixed at deploy, cheap to read
 - **New parameter** — the deployer picks the token 🪙
 
@@ -446,16 +488,17 @@ constructor(IERC20 _token, uint256 _goal, uint256 _deadline) {
 
 # Step 1: pledge
 
-Whatever arrived recently is mine
+Whatever arrived *recently* is mine
 
 ````md magic-move [Escrow.sol]
 ```solidity
 function pledge() external payable {
-    require(0 < msg.value, ZeroPledge(msg.sender));
+    uint256 amount = msg.sg.value;
+    require(0 < amount, ZeroPledge(msg.sender));
     ...
-    pledges[msg.sender] += msg.value;
-    totalPledged += msg.value;
-    emit Pledged(msg.sender, msg.value);
+    pledges[msg.sender] += amount;
+    totalPledged += amount;
+    emit Pledged(msg.sender, amount);
 }
 ```
 ```solidity
@@ -490,20 +533,23 @@ function pledge() external {
 
 ````md magic-move [Escrow.sol]
 ```solidity
+uint256 amount = address(this).balance;
 (bool ok,) = beneficiary.call{value: amount}("");
 require(ok, SendFailed(beneficiary));
 ```
 ```solidity
-require(token.transfer(beneficiary, amount), SendFailed(beneficiary));
+uint256 amount = token.balanceOf(address(this));
+bool ok = token.transfer(beneficiary, amount);
+require(ok, SendFailed(beneficiary));
 ```
 ````
 
 <v-clicks at="1" depth="2">
 
 - **No `call`** — the token moves balances, the recipient does not run code, normally
-  - Still an interaction.
+  - Still an interaction
 - **Check the `bool`** — some tokens return `false` instead of reverting
-  - **`SendFailed` error** — sometimes not thrown if call reverts
+  - **`SendFailed` error** — sometimes not thrown if `transfer` call reverts
 
 </v-clicks>
 
@@ -522,26 +568,25 @@ require(token.transfer(beneficiary, amount), SendFailed(beneficiary));
 ````md magic-move [Escrow.t.sol]
 ```solidity
 function setUp() public {
-    vm.prank(beneficiary);
-    escrow = new Escrow(GOAL, DEADLINE);
+    vm.prank(beneficiary); escrow = new Escrow(GOAL, DEADLINE);
+    vm.deal(alice, 1_000e18);
 }
 
 function test_Pledge_RecordsDeposit() public {
-    vm.deal(alice, 1 ether);
-    vm.prank(alice);
-    escrow.pledge{value: 1 ether}();
+    vm.startPrank(alice);
+    escrow.pledge{value: 100e18}();
+    vm.stopPrank();
 
-    assertEq(address(escrow).balance, 1 ether);
-    assertEq(address(alice).balance, 0 ether);
+    assertEq(escrow.pledges(alice), 100e18);
+    assertEq(address(escrow).balance, 100e18);
+    assertEq(address(alice).balance, 900e18);
 }
 ```
 ```solidity
 function setUp() public {
     token = new CampaignToken(1_000_000e18);
-    vm.prank(beneficiary);
-    escrow = new Escrow(token, GOAL, DEADLINE);
+    vm.prank(beneficiary); escrow = new Escrow(token, GOAL, DEADLINE);
     token.mint(alice, 1_000e18);
-    token.mint(bob, 1_000e18);
 }
 
 function test_Pledge_RecordsDeposit() public {
@@ -550,6 +595,7 @@ function test_Pledge_RecordsDeposit() public {
     escrow.pledge();                         // tx 2
     vm.stopPrank();
 
+    assertEq(escrow.pledges(alice), 100e18);
     assertEq(token.balanceOf(address(escrow)), 100e18);
     assertEq(token.balanceOf(alice), 900e18);
 }
@@ -579,16 +625,23 @@ function test_Pledge_RecordsDeposit() public {
 Two transactions, one gap
 
 ```mermaid {scale: 0.7}
+%%{init: {"sequence": {"noteMargin": 5, "boxMargin": 5, "boxTextMargin": 2}}}%%
 sequenceDiagram
   participant A as Alice
   participant B as Bob (mempool watcher)
   participant T as Token
   participant E as Escrow
-  A->>T: transfer(Escrow, 100)
-  B->>E: pledge()
+  rect rgb(220, 235, 255)
+    A->>T: transfer(Escrow, 100)
+  end
+  rect rgb(220, 235, 255)
+    B->>E: pledge()
+  end
   Note over E: balance − totalPledged = 100 → Bob
-  A->>E: pledge()
-  E-->>A: revert ZeroPledge
+  rect rgb(220, 235, 255)
+    A->>E: pledge()
+    E-->>A: revert ZeroPledge
+  end
 ```
 
 ```solidity
@@ -629,13 +682,16 @@ Same idea as ERC-721 `safeTransferFrom`
 </v-clicks>
 
 ```mermaid {scale: 0.9}
+%%{init: {"sequence": {"noteMargin": 5, "boxMargin": 5, "boxTextMargin": 2}}}%%
 sequenceDiagram
   participant A as Alice
   participant T as Token (ERC-1363)
   participant E as Escrow
-  A->>T: transferAndCall(Escrow, 100)
-  T->>E: onTransferReceived(operator, Alice, 100, data)
-  E-->>T: selector = "accepted"
+  rect rgb(220, 235, 255)
+    A->>T: transferAndCall(Escrow, 100)
+    T->>E: onTransferReceived(operator, Alice, 100, data)
+    E-->>T: selector = "accepted"
+  end
 ```
 
 <!--
@@ -675,7 +731,7 @@ constructor(IERC1363 _token, uint256 _goal, uint256 _deadline) {
 - **`IERC1363`** — extends `IERC20`, adds `transferAndCall`
 - **Same flow** — deployer passes the token, stored once
 - **Token side** — `CampaignToken is ERC20, ERC1363, Ownable`
-- **USDC?** — no `transferAndCall` 🙅♂
+- **USDC?** — no `transferAndCall` 🙅
 
 </v-clicks>
 
@@ -779,8 +835,9 @@ escrow.pledge();
 vm.stopPrank();
 ```
 ```solidity
-vm.prank(alice);
+vm.startPrank(alice);
 token.transferAndCall(address(escrow), 100e18);
+vm.stopPrank();
 ```
 ```solidity
 vm.prank(alice);
@@ -850,17 +907,6 @@ layout: section
 
 The Escrow pulls
 
-```mermaid {scale: 0.8}
-sequenceDiagram
-  participant A as Alice
-  participant T as Token (any ERC-20)
-  participant E as Escrow
-  A->>T: approve(Escrow, 100)
-  A->>E: pledge(100)
-  E->>T: transferFrom(Alice, Escrow, 100)
-  T-->>E: ok
-```
-
 <v-clicks>
 
 - **Same tx** — the Escrow knows who and how much
@@ -868,6 +914,23 @@ sequenceDiagram
 - **Alice controls** — she sets the allowance, can set it back to 0
 
 </v-clicks>
+
+```mermaid {scale: 0.8}
+%%{init: {"sequence": {"noteMargin": 5, "boxMargin": 5, "boxTextMargin": 2}}}%%
+sequenceDiagram
+  participant A as Alice
+  participant T as Token (any ERC-20)
+  participant E as Escrow
+  rect rgb(220, 235, 255)
+    A->>T: approve(Escrow, 100)
+  end
+  Note over A,T: some time later
+  rect rgb(220, 235, 255)
+    A->>E: pledge(100)
+    E->>T: transferFrom(Alice, Escrow, 100)
+    T-->>E: ok
+  end
+```
 
 <!--
 - Two transactions again, but this time they are Alice's own and independent: first approve, then pledge. Nothing sits in the Escrow unclaimed.
@@ -879,7 +942,7 @@ sequenceDiagram
 
 # Step 3: Escrow
 
-Pull with `SafeERC20`
+Pull with [`SafeERC20`](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/token/ERC20/utils/SafeERC20.sol) library
 
 ````md magic-move [Escrow.sol]
 ```solidity
@@ -889,6 +952,16 @@ function pledge() external {
     ...
     pledges[msg.sender] += amount;
     totalPledged += amount;
+    emit Pledged(msg.sender, amount);
+}
+```
+```solidity
+function pledge(uint256 amount) external {
+    require(0 < amount, ZeroPledge(msg.sender));
+    ...
+    pledges[msg.sender] += amount;
+    totalPledged += amount;
+    ???
     emit Pledged(msg.sender, amount);
 }
 ```
@@ -908,8 +981,8 @@ function pledge(uint256 amount) external {
 
 - **Amount** — a parameter again, like `msg.value`
 - **`safeTransferFrom`** — after the state updates (checks-effects-interactions)
-- **`SafeERC20`** — reverts on `false`, handles tokens that return nothing (USDT)
-- **Payout** — `token.safeTransfer` replaces `require(token.transfer(...))`
+- **`SafeERC20`** — reverts on `false`, handles tokens that return nothing ([USDT](https://etherscan.io/token/0xdAC17F958D2ee523a2206206994597C13D831ec7#code) line 346)
+- **Payout** — [`token.safeTransfer`](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/49b5ab9509722e9f60e2ca27d36db73c104b431d/contracts/token/ERC20/utils/SafeERC20.sol#L34-L38) replaces `require(token.transfer(...))`
 
 </v-clicks>
 
@@ -928,14 +1001,33 @@ Approve first
 
 ````md magic-move [Escrow.t.sol]
 ```solidity
-token.mint(alice, 1_000e18);
-token.mint(bob, 1_000e18);
+function setUp() public {
+    token.mint(alice, 1_000e18);
+    token.mint(bob, 1_000e18);
+}
 ```
 ```solidity
-token.mint(alice, 1_000e18);
-token.mint(bob, 1_000e18);
-vm.prank(alice); token.approve(address(escrow), type(uint256).max);
-vm.prank(bob); token.approve(address(escrow), type(uint256).max);
+function setUp() public {
+    token.mint(alice, 1_000e18);
+    token.mint(bob, 1_000e18);
+    vm.prank(alice); token.approve(address(escrow), type(uint256).max);
+    vm.prank(bob); token.approve(address(escrow), type(uint256).max);
+}
+```
+```solidity
+function setUp() public {
+    token.mint(alice, 1_000e18);
+    token.mint(bob, 1_000e18);
+    vm.prank(alice); token.approve(address(escrow), type(uint256).max);
+    vm.prank(bob); token.approve(address(escrow), type(uint256).max);
+}
+
+function test_Pledge_Reverts_WithoutAllowance() public {
+    vm.prank(carol); // has tokens, never approved
+    vm.expectRevert(abi.encodeWithSelector(
+        IERC20Errors.ERC20InsufficientAllowance.selector, address(escrow), 0, 100e18));
+    escrow.pledge(100e18);
+}
 ```
 ```solidity
 function test_Pledge_Reverts_WithoutAllowance() public {
@@ -951,7 +1043,7 @@ function test_Pledge_Reverts_WithoutAllowance() public {
 
 - **`setUp`** — approve once, tests stay short
 - **New failure** — no allowance, no pledge
-- **OpenZeppelin errors** — `IERC20Errors` custom errors, match with the selector
+- **OpenZeppelin errors** — [`IERC20Errors` custom errors](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/49b5ab9509722e9f60e2ca27d36db73c104b431d/contracts/interfaces/IERC6093.sol#L10), match with the selector
 
 </v-clicks>
 
@@ -993,11 +1085,38 @@ Keep these in mind
 
 - **Infinite approval** — convenient, but a standing permission. Spender hacked → balance gone.
 - **Approve race** — 100 → 50 can be front-run by the spender taking both. Set to 0 first.
-- **`permit`** (ERC-2612) — approve by signature, one tx
+ 
+    <div v-if="$clicks === 2" >
+
+    ```mermaid {scale: 0.5}
+    %%{init: {"sequence": {"noteMargin": 5, "boxMargin": 5, "boxTextMargin": 2}}}%%
+    sequenceDiagram
+    participant O as Owner
+    participant S as Spender
+    participant M as Mempool
+    participant T as Token
+    O->>M: approve(S, 100)
+    M->>T: approve(S, 100) mined
+    Note over T: Allowance 100 → 0
+    O->>M: approve(S, 50)
+    Note over M: Pending, waiting for a block
+    S->>M: transferFrom(O, S, 100), higher gas price
+    Note over M: Spender's tx jumps the queue
+    M->>T: transferFrom(O, S, 100) mined
+    Note over T: Allowance 100 → 0
+    M->>T: approve(S, 50) mined
+    Note over T: Allowance 0 → 50
+    Note over S: Spender took 100, can still take 50 → 150 in total
+    ```
+
+    </div>
+
+- **`permit`** (ERC-2612) — [approve by signature](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/49b5ab9509722e9f60e2ca27d36db73c104b431d/contracts/token/ERC20/extensions/IERC20Permit.sol#L66-L74), one tx
 - **Fee-on-transfer tokens** — `amount` received is less than `amount` sent. Vet your tokens.
 - **Always `SafeERC20`**
 
 </v-clicks>
+
 
 <!--
 - Real-world: most "wallet drainer" scams ask you to sign an approval, not a transfer.
@@ -1075,8 +1194,18 @@ An NFT for supporters
 
 ````md magic-move [BackerBadge.sol]
 ```solidity
-contract BackerBadge is ERC721, Ownable {
-    constructor() ERC721("Backer Badge", "BADGE") Ownable(msg.sender) {}
+contract BackerBadge is ERC721 {
+    constructor() ERC721("Backer Badge", "BADGE") {}
+}
+```
+```solidity
+contract BackerBadge is ERC721 {
+    constructor() ERC721("Backer Badge", "BADGE") {}
+
+    function mint(address to) external returns (uint256 id) {
+        id = _nextId++;
+        _mint(to, id);
+    }
 }
 ```
 ```solidity
@@ -1093,8 +1222,9 @@ contract BackerBadge is ERC721, Ownable {
 
 <v-clicks at="1">
 
-- **Owner-only [mint](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/token/ERC721/ERC721.sol#L253)** — the owner will be the **Escrow**
-- **Hand over** — `badge.transferOwnership(address(escrow))`
+- **Mint** — [`internal`](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/token/ERC721/ERC721.sol#L253) by default — need to expose
+- **Owner-only mint** — the [owner](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/access/Ownable.sol) will be the **Escrow**
+- **Hand over** after deploy — `badge.transferOwnership(address(escrow))`
 
 </v-clicks>
 
@@ -1112,6 +1242,26 @@ contract BackerBadge is ERC721, Ownable {
 
 Backer calls, after success
 
+````md magic-move [BadgeEscrow.sol]
+```solidity
+contract BadgeEscrow is Escrow {
+    BackerBadge public immutable badge;
+
+    function claimBadge() external returns (uint256 id) {
+        id = badge.mint(msg.sender);
+    }
+}
+```
+```solidity
+contract BadgeEscrow is Escrow {
+    BackerBadge public immutable badge;
+
+    function claimBadge() external returns (uint256 id) {
+        require(0 < pledges[msg.sender], NotABacker(msg.sender));
+        id = badge.mint(msg.sender);
+    }
+}
+```
 ```solidity
 contract BadgeEscrow is Escrow {
     BackerBadge public immutable badge;
@@ -1123,11 +1273,14 @@ contract BadgeEscrow is Escrow {
     }
 }
 ```
+````
 
-<v-clicks>
+- **Claim, don't push** — minting in `pledge()`
 
-- **Claim, don't push** — minting in `pledge()` rewards people who later refund
-- **Goal reached** — badge = "I funded something that happened"
+<v-clicks at="1">
+
+- **Only backers** — pledged?
+- **Goal reached** — badge = "I funded something that happened" ~~reward people who later refund~~
 - **Question** — what stops a backer calling `claimBadge()` twice? 🤔
 
 </v-clicks>
@@ -1188,13 +1341,13 @@ function mint(address to) external onlyOwner returns (uint256 id) {
 }
 ```
 ```solidity
-error AlreadyAwarded(address backer);
-
 function mint(address to) external onlyOwner returns (uint256 id) {
     id = uint256(uint160(to));
     require(_ownerOf(id) == address(0), AlreadyAwarded(to));
     _mint(to, id);
 }
+
+error AlreadyAwarded(address backer);
 ```
 ````
 
@@ -1219,13 +1372,14 @@ The transfer trick fails
 
 ```solidity
 function test_ClaimBadge_Reverts_AfterTransferringBadge() public {
-    vm.prank(alice); escrow.pledge(GOAL);
-    vm.prank(alice); uint256 id = escrow.claimBadge();
-    vm.prank(alice); badge.transferFrom(alice, bob, id);   // gets rid of it
+    vm.startPrank(alice);
+    escrow.pledge(GOAL);
+    uint256 id = escrow.claimBadge();
+    badge.transferFrom(alice, bob, id);   // gets rid of it
 
-    vm.prank(alice);
     vm.expectRevert(abi.encodeWithSelector(BackerBadge.AlreadyAwarded.selector, alice));
     escrow.claimBadge();                                   // still refused
+    vm.stopPrank();
 }
 ```
 
@@ -1253,9 +1407,20 @@ One badge contract, any number of campaigns
 - **Why** — one collection in wallets and OpenSea, not one per campaign
 - **Break 1** — `Ownable` has one owner. Only one Escrow can mint
 - **Break 2** — id = address. Alice backs campaign 2 → `AlreadyAwarded` 🙅‍♂️
-- **Question** — who may mint now? What is the id?
+- **Questions**:
+  - Who may mint now?
+  - What is the id?
 
 </v-clicks>
+
+```mermaid {scale: 0.7}
+flowchart LR
+  E1[BadgeEscrow<br/>Campaign 1]
+  E2[BadgeEscrow<br/>Campaign 2]
+  B[BackerBadge]
+  E1 -->|"mint(Alice)"| B
+  E2 -->|"mint(Alice)"| B
+```
 
 <!--
 - Real world: a platform runs many campaigns. Deploying a new NFT contract per campaign is wasteful and splits the collection.
@@ -1281,27 +1446,28 @@ function mint(address to) external onlyOwner returns (uint256 id) {
 }
 ```
 ```solidity
+function mint(address to) external returns (uint256 id) {
+    ??
+    id = uint256(uint160(to));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    _mint(to, id);
+}
+
 mapping(address escrow => bool) public isEscrow;
 
 function addEscrow(address escrow) external onlyOwner {
     isEscrow[escrow] = true;
 }
-
-function mint(address to) external returns (uint256 id) {
-    id = uint256(uint160(to));
-    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
-    _mint(to, id);
-}
 ```
 ```solidity
-error NotAnEscrow(address caller);
-
 function mint(address to) external returns (uint256 id) {
     require(isEscrow[msg.sender], NotAnEscrow(msg.sender));
     id = uint256(uint160(to));
     require(_ownerOf(id) == address(0), AlreadyAwarded(to));
     _mint(to, id);
 }
+
+error NotAnEscrow(address caller);
 ```
 ````
 
@@ -1309,7 +1475,7 @@ function mint(address to) external returns (uint256 id) {
 
 - **Allowlist** — `isEscrow[addr]`, set by the owner only
 - **Caller check** — `onlyOwner` → `isEscrow[msg.sender]`
-- **New flow** — deploy escrow → `badge.addEscrow(escrow)`. No more `transferOwnership`
+- **New flow** — deploy escrow → `badge.addEscrow(escrow)`. ~~`transferOwnership`~~
 
 </v-clicks>
 
@@ -1332,18 +1498,31 @@ One badge per backer per campaign
 
 ````md magic-move [BackerBadge.sol]
 ```solidity
-id = uint256(uint160(to));
+function mint(address to) external returns (uint256 id) {
+    require(isEscrow[msg.sender], NotAnEscrow(msg.sender));
+    id = uint256(uint160(to));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    _mint(to, id);
+}
 ```
 ```solidity
-id = uint256(keccak256(abi.encode(msg.sender, to)));
+function mint(address to) external returns (uint256 id) {
+    require(isEscrow[msg.sender], NotAnEscrow(msg.sender));
+    id = uint256(keccak256(abi.encode(msg.sender, to)));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    _mint(to, id);
+}
 ```
 ```solidity
-mapping(uint256 id => address escrow) public campaignOf;
+function mint(address to) external returns (uint256 id) {
+    require(isEscrow[msg.sender], NotAnEscrow(msg.sender));
+    id = uint256(keccak256(abi.encode(msg.sender, to)));
+    require(_ownerOf(id) == address(0), AlreadyAwarded(to));
+    campaignOf[id] = msg.sender;
+    _mint(to, id);
+}
 
-id = uint256(keccak256(abi.encode(msg.sender, to)));
-require(_ownerOf(id) == address(0), AlreadyAwarded(to));
-campaignOf[id] = msg.sender;
-_mint(to, id);
+mapping(uint256 id => address escrow) public campaignOf;
 ```
 ````
 
@@ -1354,7 +1533,8 @@ _mint(to, id);
 
 </v-clicks>
 
-<div class="mt-6">Address is 160 bits. Two addresses are 320. A <code>uint256</code> has <b>256</b>.</div>
+<div class="mt-6">Address is 160 bits. ABI-packed is 256 bits.<br/>Two addresses are 320. ABI packed are 512 bits.<br/>
+A <code>uint256</code> has <b>256</b>.</div>
 
 <!--
 - [click] Why hash: two addresses do not fit in one `uint256`. Hashing squeezes them in. Collisions are not a practical concern with keccak256 (→ Lesson 1).
@@ -1371,7 +1551,7 @@ _mint(to, id);
 
 Same backer, same badge contract
 
-```solidity
+```solidity [BadgeEscrow.t.sol]
 function test_ClaimBadge_TwoEscrows_SameBackerGetsOneBadgeEach() public {
     BadgeEscrow escrow2 = new BadgeEscrow(token, badge, GOAL, DEADLINE);
     badge.addEscrow(address(escrow2));
@@ -1426,7 +1606,7 @@ Keep these in mind
 
 # ERC-165
 
-"Do you support interface X?"
+"Do you support interface X?" — [OpenZeppelin](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/utils/introspection/IERC165.sol)
 
 ````md magic-move
 ```solidity
@@ -1435,12 +1615,24 @@ interface IERC165 {
 }
 ```
 ```solidity
+interface IERC165 {
+    function supportsInterface(bytes4 interfaceId) external view returns (bool);
+}
+
 interface IBadgeEscrow {
     function claimBadge() external returns (uint256 id);
 }
 ```
 ```solidity
-bytes4 id = type(IBadgeEscrow).interfaceId; // 0x56e56942
+interface IERC165 {
+    function supportsInterface(bytes4 interfaceId) external view returns (bool);
+}
+
+interface IBadgeEscrow {
+    function claimBadge() external returns (uint256 id);
+}
+
+bytes4 badgeEscrowId = type(IBadgeEscrow).interfaceId; // 0x56e56942
 ```
 ````
 
@@ -1448,7 +1640,7 @@ bytes4 id = type(IBadgeEscrow).interfaceId; // 0x56e56942
 
 - **Interface** — a list of function signatures. Ours has one: `claimBadge()`
 - **Id** — the selectors XORed together. `type(I).interfaceId` computes it
-- **Already in use** — ERC-721 answers `true` to `0x80ac58cd`. Wallets and marketplaces ask before they treat a contract as an NFT
+- **Already in use** — [ERC-721 answers `true`](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/49b5ab9509722e9f60e2ca27d36db73c104b431d/contracts/token/ERC721/ERC721.sol#L45-L50) to `0x80ac58cd`. Wallets and marketplaces ask before they treat a contract as an NFT
 
 </v-clicks>
 
@@ -1531,7 +1723,7 @@ function mint(address to) external returns (uint256 id) {
 - **No allowlist** — `isEscrow` and `addEscrow` are gone
 - **New flow** — deploy escrow → done. Nothing to forget 👍
 - **Caller check** — the caller must announce `IBadgeEscrow`
-- **Interaction** — should appear at the end
+- **Interaction** — should appear at the end. `staticcall` is safe but still, muscle memory.
 
 </v-clicks>
 
@@ -1549,7 +1741,7 @@ function mint(address to) external returns (uint256 id) {
 
 Who answers the question?
 
-```solidity
+```solidity [FakeEscrow.sol]
 contract FakeEscrow {
     function supportsInterface(bytes4) external pure returns (bool) {
         return true; // yes to everything 🙃
@@ -1592,26 +1784,32 @@ function addEscrow(address escrow) external onlyOwner {
 }
 ```
 ```solidity
-error NotABadgeEscrow(address account);
-
 function addEscrow(address escrow) external onlyOwner {
-    require(
-        ERC165Checker.supportsInterface(escrow, type(IBadgeEscrow).interfaceId),
-        NotABadgeEscrow(escrow)
-    );
     isEscrow[escrow] = true;
+    require(ERC165Checker.supportsInterface(escrow, type(IBadgeEscrow).interfaceId), NotABadgeEscrow(escrow));
 }
+
+error NotABadgeEscrow(address account);
 ```
 ```solidity
-// BadgeEscrow.sol
+function addEscrow(address escrow) external onlyOwner {
+    isEscrow[escrow] = true;
+    require(ERC165Checker.supportsInterface(escrow, type(IBadgeEscrow).interfaceId), NotABadgeEscrow(escrow));
+}
+```
+````
+
+<div v-if="2 <= $clicks">
+
+```solidity [BadgeEscrow.sol]
 contract BadgeEscrow is Escrow, ERC165, IBadgeEscrow {
     function supportsInterface(bytes4 id) public view override returns (bool) {
         return id == type(IBadgeEscrow).interfaceId || super.supportsInterface(id);
     }
 }
 ```
-````
 
+</div>
 <v-clicks at="1">
 
 - **Who asks** — the owner, once, at registration. Not every caller on every `mint`
@@ -1620,7 +1818,7 @@ contract BadgeEscrow is Escrow, ERC165, IBadgeEscrow {
 
 </v-clicks>
 
-<div class="mt-6 text-red-500">Still an allowlist. The check catches <b>mistakes</b>, not attackers.</div>
+<div class="text-red-500">Still an allowlist. The check catches <b>mistakes</b>, not attackers.</div>
 
 <!--
 - Ask: what was the red warning on the Fix 1 slide? The owner can register any address, an EOA included. This closes that gap.
@@ -1637,7 +1835,7 @@ contract BadgeEscrow is Escrow, ERC165, IBadgeEscrow {
 
 Three ways to get it wrong
 
-```solidity
+```solidity [BadgeEscrow.t.sol]
 function test_AddEscrow_Reverts_ForEOA() public {
     vm.expectRevert(abi.encodeWithSelector(BackerBadge.NotABadgeEscrow.selector, alice));
     badge.addEscrow(alice);

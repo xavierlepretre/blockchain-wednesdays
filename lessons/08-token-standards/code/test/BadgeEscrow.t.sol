@@ -2,10 +2,10 @@
 pragma solidity ^0.8.34;
 
 import {Test} from "forge-std/Test.sol";
-import {BadgeEscrow} from "./BadgeEscrow.sol";
-import {BackerBadge} from "./BackerBadge.sol";
-import {IBadgeEscrow} from "./IBadgeEscrow.sol";
-import {CampaignToken} from "./CampaignToken.sol";
+import {BadgeEscrow} from "../src/BadgeEscrow.sol";
+import {BackerBadge} from "../src/BackerBadge.sol";
+import {IBadgeEscrow} from "../src/IBadgeEscrow.sol";
+import {CampaignToken} from "../src/CampaignToken.sol";
 
 /// Claims to be an escrow. Says yes to every ERC-165 question, mints whatever it likes.
 contract FakeEscrow {
@@ -45,23 +45,23 @@ contract BadgeEscrowTest is Test {
     }
 
     function test_ClaimBadge_AwardsOneBadge() public {
-        vm.prank(alice);
+        vm.startPrank(alice);
         escrow.pledge(GOAL);
 
-        vm.prank(alice);
         uint256 id = escrow.claimBadge();
+        vm.stopPrank();
 
         assertEq(badge.ownerOf(id), alice);
         assertEq(badge.balanceOf(alice), 1);
     }
 
     function test_ClaimBadge_Reverts_WhenGoalNotReached() public {
-        vm.prank(alice);
+        vm.startPrank(alice);
         escrow.pledge(GOAL - 1);
 
-        vm.prank(alice);
         vm.expectRevert(abi.encodeWithSelector(BadgeEscrow.GoalNotYetReached.selector, alice));
         escrow.claimBadge();
+        vm.stopPrank();
     }
 
     function test_ClaimBadge_Reverts_ForNonBacker() public {
@@ -74,28 +74,25 @@ contract BadgeEscrowTest is Test {
     }
 
     function test_ClaimBadge_Reverts_OnSecondClaim() public {
-        vm.prank(alice);
+        vm.startPrank(alice);
         escrow.pledge(GOAL);
-        vm.prank(alice);
         escrow.claimBadge();
 
-        vm.prank(alice);
         vm.expectRevert(abi.encodeWithSelector(BackerBadge.AlreadyAwarded.selector, alice));
         escrow.claimBadge();
+        vm.stopPrank();
     }
 
     /// Transferring the badge away does not let the backer claim a new one.
     function test_ClaimBadge_Reverts_AfterTransferringBadge() public {
-        vm.prank(alice);
+        vm.startPrank(alice);
         escrow.pledge(GOAL);
-        vm.prank(alice);
         uint256 id = escrow.claimBadge();
-        vm.prank(alice);
         badge.transferFrom(alice, bob, id);
 
-        vm.prank(alice);
         vm.expectRevert(abi.encodeWithSelector(BackerBadge.AlreadyAwarded.selector, alice));
         escrow.claimBadge();
+        vm.stopPrank();
     }
 
     function test_Badge_CannotBeMintedDirectly() public {
@@ -106,13 +103,12 @@ contract BadgeEscrowTest is Test {
 
     function test_Badge_UnregisteredEscrowCannotMint() public {
         BadgeEscrow rogue = new BadgeEscrow(token, badge, GOAL, DEADLINE);
-        vm.prank(alice);
+        vm.startPrank(alice);
         token.approve(address(rogue), type(uint256).max);
-        vm.prank(alice);
         rogue.pledge(GOAL);
-        vm.prank(alice);
         vm.expectRevert(abi.encodeWithSelector(BackerBadge.NotAnEscrow.selector, address(rogue)));
         rogue.claimBadge();
+        vm.stopPrank();
     }
 
     /// Same backer, two campaigns, one badge contract: two distinct badges.

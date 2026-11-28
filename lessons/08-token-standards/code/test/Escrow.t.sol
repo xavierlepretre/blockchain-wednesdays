@@ -3,8 +3,8 @@ pragma solidity ^0.8.34;
 
 import {Test} from "forge-std/Test.sol";
 import {IERC20Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
-import {Escrow} from "./Escrow.sol";
-import {CampaignToken} from "./CampaignToken.sol";
+import {Escrow} from "../src/Escrow.sol";
+import {CampaignToken} from "../src/CampaignToken.sol";
 
 /// @title Escrow tests (ERC-20 version)
 /// @dev Run with:  forge test -vvv

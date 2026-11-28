@@ -15,16 +15,13 @@ contract CampaignToken is ERC20, Ownable {
 
     error CapExceeded(uint256 attempted, uint256 cap);
 
-    constructor(uint256 cap_)
-        ERC20("Campaign Token", "CMP")
-        Ownable(msg.sender)
-    {
+    constructor(uint256 cap_) ERC20("Campaign Token", "CMP") Ownable(msg.sender) {
         cap = cap_;
     }
 
     /// @notice Mint new tokens to `to`, owner-only, respecting the cap.
     function mint(address to, uint256 amount) external onlyOwner {
-        if (totalSupply() + amount > cap) {
+        if (cap < totalSupply() + amount) {
             revert CapExceeded(totalSupply() + amount, cap);
         }
         _mint(to, amount);
