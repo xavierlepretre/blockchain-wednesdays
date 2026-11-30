@@ -25,7 +25,7 @@ Disk, memory, network
   - How much does a validator want to collect the fee on a given tx?
 - Price mechanism:
   - Bitcoin let's a tx add a crumb that the miner can collect.
-  - Ethereum: user specifies price per unit of work.
+  - Ethereum: user specifies max work & max price per unit of work.
 
 </v-clicks>
 
@@ -79,7 +79,7 @@ Keep these in mind
 - You pay for what you use.
 - Tx signer decides max gas ready to consume.
 - Tx signer decides max gas price to use.
-- By design: stops runaway loops when caller's max gas is fully expended.
+- By design: stops runaway loops when tx max gas is fully expended.
   - 1 attack vector: closed
 - A single price for a combo of disk, cpu, memory → as much an art as a science. 👨‍🍳
 
@@ -97,12 +97,12 @@ Keep these in mind
 - Protocol defines price **floor**.
   - Floor cost is burned: total ETH supply ↘️
   - → Macro incentive to slow usage when prolonged congestion.
-- Market decides price.
+- Market decides [price](https://etherscan.io/gastracker#heatmap_gasprice).
   - Observed price: gas prices that make it onto blockspace.
-  - Congestion? → price ↗️. Free space? → price ↘️.
+  - Congestion? → price ↗️. Free blockspace? → price ↘️.
 - Gas priority fee is collected by validator: incentive to get ahead of others.
 - Gas price attack vector:
   - On some tx, you may lose if another tx executes before yours. Think automated exchange.
-    - Your tx on mempool: attacker sends interstitial tx with higher priority fee.
+    - Your tx on mempool: attacker sends interstitial tx with higher priority fee. Frontrunning.
 
 </v-clicks>

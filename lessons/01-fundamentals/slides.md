@@ -184,6 +184,7 @@ src: ./slides-gas.md
 
 ---
 layout: center
+hide: true
 ---
 
 ## Take-home
