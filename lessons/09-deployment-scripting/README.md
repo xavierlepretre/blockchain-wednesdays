@@ -45,7 +45,7 @@ that become real transactions."* Then show the script.
   scripted. `forge create` is fine for a toy; scripts are how real projects ship.
 - **`vm.startBroadcast()` / `stopBroadcast()`.** Only calls between them are
   broadcast (when `--broadcast` is passed). Outside, the script just simulates.
-- **Constructor args from env.** `vm.envOr("ESCROW_GOAL", 1_000 ether)` keeps
+- **Constructor args from env.** `vm.envOr("ESCROW_GOAL", 1_000 ether)` and `vm.envOr("ESCROW_DAYS", 7)` (deadline = now + days) keep
   config out of code and makes the same script work across environments.
 - **Key safety (dwell here).** Never commit keys; never hard-code them. Prefer
   an **encrypted keystore** (`cast wallet import deployer --interactive`) and

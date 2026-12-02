@@ -110,7 +110,8 @@ contract DeployEscrow is Script {
 contract DeployEscrow is Script {
     function run() external returns (Escrow escrow) {
         uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
-        uint256 deadline = block.timestamp + 7 days;
+        uint256 durationDays = vm.envOr("ESCROW_DAYS", uint256(7));
+        uint256 deadline = block.timestamp + durationDays * 1 days;
     }
 }
 ```
@@ -118,7 +119,8 @@ contract DeployEscrow is Script {
 contract DeployEscrow is Script {
     function run() external returns (Escrow escrow) {
         uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
-        uint256 deadline = block.timestamp + 7 days;
+        uint256 durationDays = vm.envOr("ESCROW_DAYS", uint256(7));
+        uint256 deadline = block.timestamp + durationDays * 1 days;
 
         vm.startBroadcast();
         vm.stopBroadcast();
@@ -129,7 +131,8 @@ contract DeployEscrow is Script {
 contract DeployEscrow is Script {
     function run() external returns (CampaignToken token, Escrow escrow) {
         uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
-        uint256 deadline = block.timestamp + 7 days;
+        uint256 durationDays = vm.envOr("ESCROW_DAYS", uint256(7));
+        uint256 deadline = block.timestamp + durationDays * 1 days;
 
         vm.startBroadcast();
         token = new CampaignToken(1_000_000 ether);
@@ -142,7 +145,8 @@ contract DeployEscrow is Script {
 contract DeployEscrow is Script {
     function run() external returns (CampaignToken token, Escrow escrow) {
         uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
-        uint256 deadline = block.timestamp + 7 days;
+        uint256 durationDays = vm.envOr("ESCROW_DAYS", uint256(7));
+        uint256 deadline = block.timestamp + durationDays * 1 days;
 
         vm.startBroadcast();
         token = new CampaignToken(1_000_000 ether);
