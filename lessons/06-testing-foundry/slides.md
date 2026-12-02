@@ -31,6 +31,10 @@ Lesson 6 · Ethereum & Solidity for developers
 
 Tests are how you find it *before* it's on-chain.
 
+https://pastebin.com/DYsXeUtJ
+
+https://pastebin.com/dDdSUBVk
+
 </v-clicks>
 
 ---

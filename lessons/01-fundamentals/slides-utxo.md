@@ -79,7 +79,7 @@ Alice sends 0.6 BTC to Bob
 config:
   flowchart:
     nodeSpacing: 10
----s
+---
 graph LR
   UTXO1["UTXO 1: 0.5 BTC<br/>Signed by Alice"] 
   UTXO2["UTXO 2: 0.3 BTC<br/>Signed by Alice"]
