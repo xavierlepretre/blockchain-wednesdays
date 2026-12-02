@@ -45,7 +45,7 @@ that become real transactions."* Then show the script.
   scripted. `forge create` is fine for a toy; scripts are how real projects ship.
 - **`vm.startBroadcast()` / `stopBroadcast()`.** Only calls between them are
   broadcast (when `--broadcast` is passed). Outside, the script just simulates.
-- **Constructor args from env.** `vm.envOr("ESCROW_GOAL", 10 ether)` keeps
+- **Constructor args from env.** `vm.envOr("ESCROW_GOAL", 1_000 ether)` keeps
   config out of code and makes the same script work across environments.
 - **Key safety (dwell here).** Never commit keys; never hard-code them. Prefer
   an **encrypted keystore** (`cast wallet import deployer --interactive`) and
@@ -65,7 +65,7 @@ Foundry project in [`code/`](./code/):
 - [`.env.example`](./code/.env.example) — the config template (copy to `.env`,
   never commit the real one).
 
-Assumes `Escrow.sol` (Lesson 5 solution) in `src/`.
+Assumes the Lesson 8 project (`Escrow.sol` + `CampaignToken.sol`, ERC-20 pledges) in `src/`: copy the script into `lessons/08-token-standards/code/script/`.
 
 ## The flow (also in slides)
 
@@ -95,7 +95,8 @@ forge script script/DeployEscrow.s.sol \
 
 # interact with the live contract
 cast call <ESCROW> "goal()(uint256)" --rpc-url $SEPOLIA_RPC_URL
-cast send <ESCROW> "pledge()" --value 0.01ether --account deployer --rpc-url $SEPOLIA_RPC_URL
+cast send <TOKEN> "approve(address,uint256)" <ESCROW> 10ether --account deployer --rpc-url $SEPOLIA_RPC_URL
+cast send <ESCROW> "pledge(uint256)" 10ether --account deployer --rpc-url $SEPOLIA_RPC_URL
 ```
 
 ## Hands-on / take-home

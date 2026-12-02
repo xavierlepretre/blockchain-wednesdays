@@ -3,10 +3,11 @@ theme: default
 title: "Lesson 9 — Deployment and scripting"
 info: |
   In-person Ethereum & Solidity course.
-  Lesson 9: forge script, key safety, verification, and live cast interaction.
+  Lesson 9: deploy the token Escrow with forge script, key safety, verification, and live cast interaction.
 class: text-center
 transition: slide-left
 mdc: true
+lineNumbers: true
 ---
 
 # Deployment & scripting
@@ -15,69 +16,242 @@ mdc: true
 
 Lesson 9 · Ethereum & Solidity for developers
 
----
-
-## Local vs public
-
-| | anvil (local) | Sepolia (public) |
-| - | ------------- | ---------------- |
-| Speed | instant | ~12s blocks |
-| Cost | free | test ETH + gas |
-| Persistence | resets | permanent |
-| Audience | you | everyone |
-
-Same commands, higher stakes. Mistakes on a public chain are permanent.
+<!--
+- Today we take the `Escrow` from Lesson 8 and put it on a public chain.
+- Same project, same tests. New folder: `script/`.
+- By the end, everybody has a verified address on Sepolia.
+-->
 
 ---
 
-## Deploy scripts > one-off commands
+# Where we left the Escrow
 
-`forge create` is fine for a toy. Real deploys are **scripts**:
+Lesson 8, ERC-20 version
 
-- repeatable and reviewable (it's just Solidity)
-- take constructor args from the environment
-- can deploy several contracts + wire them together
+<v-clicks>
+
+- **Backers** pledge a stable token — `approve` then `pledge(amount)`
+- **Constructor** takes three things — token, goal, deadline
+- **Tests** pass on `forge test` — a chain that lives for one run
+- Who else can use it? 🤔
+
+</v-clicks>
+
+<!--
+- Quick recap: the Escrow now takes an `IERC20`, a goal in token units, and a deadline.
+- Everything we ran so far lived inside Forge. Nobody else could see it.
+- [click:4] Shout the answer. Nobody. That is today's problem.
+- Public chain means the world can pledge. And the world can break it. Lesson 7 still applies.
+-->
 
 ---
 
-## A deploy script
+# Local vs public
 
+anvil or Sepolia
+
+<v-clicks>
+
+- **Speed** — instant vs ~12s blocks
+- **Cost** — free vs test ETH + gas
+- **Persistence** — resets vs permanent
+- **Audience** — you vs everyone
+
+</v-clicks>
+
+<div class="mt-6 text-red-500">Same commands, higher stakes. **Mistakes on a public chain are permanent.**</div>
+
+<!--
+- Same Foundry commands on both. Only the `--rpc-url` changes.
+- anvil: we break it, we restart it.
+- Sepolia: test ETH is free, but the history is not erasable.
+- Mainnet is the same tooling with real money. We stay on Sepolia.
+- Ask the room: who has already deployed with Remix in Lesson 3? Same idea, now scripted.
+-->
+
+---
+
+# Why scripts?
+
+Beyond `forge create`
+
+<v-clicks>
+
+- ~~One-off command~~ → **script**
+- **Repeatable** — same result on anvil and Sepolia
+- **Reviewable** — it's just Solidity, goes through a pull request
+- **Wires** several contracts together
+- `forge create` for a toy. Scripts to ship 🚢
+
+</v-clicks>
+
+<!--
+- A deploy is a transaction that carries bytecode. Nothing magic.
+- [click] A script is Solidity that sends those transactions.
+- [click] Script is not deployed; its result is deployed.
+- [click:2] Our Escrow needs a token address. So the deploy has two steps: token, then escrow.
+- That is exactly where `forge create` gets painful. Copy-pasting addresses between commands.
+-->
+
+---
+
+# A deploy script
+
+Built step by step
+
+````md magic-move [DeployEscrow.s.sol]
 ```solidity
 contract DeployEscrow is Script {
     function run() external returns (Escrow escrow) {
-        uint256 goal = vm.envOr("ESCROW_GOAL", uint256(10 ether));
+    }
+}
+```
+```solidity
+contract DeployEscrow is Script {
+    function run() external returns (Escrow escrow) {
+        uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
+        uint256 deadline = block.timestamp + 7 days;
+    }
+}
+```
+```solidity
+contract DeployEscrow is Script {
+    function run() external returns (Escrow escrow) {
+        uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
+        uint256 deadline = block.timestamp + 7 days;
+
         vm.startBroadcast();
-        escrow = new Escrow(goal);
         vm.stopBroadcast();
+    }
+}
+```
+```solidity
+contract DeployEscrow is Script {
+    function run() external returns (CampaignToken token, Escrow escrow) {
+        uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
+        uint256 deadline = block.timestamp + 7 days;
+
+        vm.startBroadcast();
+        token = new CampaignToken(1_000_000 ether);
+        escrow = new Escrow(IERC20(address(token)), goal, deadline);
+        vm.stopBroadcast();
+    }
+}
+```
+```solidity
+contract DeployEscrow is Script {
+    function run() external returns (CampaignToken token, Escrow escrow) {
+        uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
+        uint256 deadline = block.timestamp + 7 days;
+
+        vm.startBroadcast();
+        token = new CampaignToken(1_000_000 ether);
+        escrow = new Escrow(IERC20(address(token)), goal, deadline);
+        vm.stopBroadcast();
+
+        console2.log("Token at:", address(token));
         console2.log("Escrow at:", address(escrow));
     }
 }
 ```
+````
 
-Everything between `startBroadcast`/`stopBroadcast` becomes real transactions.
+<div v-if="$clicks <= 3">
+
+- `Script` + `run()` — entry point
+
+</div>
+<v-clicks at="1">
+
+- **Config** from the environment — `vm.envOr` with a default
+- **Broadcast** — only calls in between become real transactions
+- **Wire** — token first, its address into the Escrow
+- **Log** — we need those addresses 📝
+
+</v-clicks>
+
+<!--
+- Start with the empty shell. `Script` comes from forge-std, like `Test` did.
+- [click] Constructor arguments come from the environment. Same script, different config per network. Nothing hard-coded.
+- [click] `startBroadcast` / `stopBroadcast`. Outside, the script only simulates. Inside, with `--broadcast`, real transactions.
+- [click] `CampaignToken` stands in for a stable token. On mainnet we would pass the address of a real one. We could read it from an env var too.
+- Notice the escrow constructor gets the token address. That is the wiring.
+- Who is the `beneficiary`? The constructor sets `msg.sender`. Under broadcast, that is the deployer account. Ask the room if that is what we want.
+- [click] Log the addresses. We will need them for `cast` and for Lesson 10.
+- Full script in `code/script/DeployEscrow.s.sol`.
+-->
 
 ---
 
-## Key safety — the important slide
+# Dry run
 
-<div class="text-red-400 text-xl mt-4">
+Before touching Sepolia
 
-Never commit a private key. Never paste a real key into a terminal history.
+```bash
+anvil                                        # terminal 1
+forge script script/DeployEscrow.s.sol \
+  --rpc-url http://127.0.0.1:8545            # terminal 2, no --broadcast
+...
+== Return ==
+token: contract CampaignToken 0x...          # simulated
+escrow: contract Escrow 0x...
+```
+
+<v-clicks>
+
+- No `--broadcast` → **simulation** only
+- Add `--broadcast` → transactions on anvil
+- Cheap to get wrong here. Not on Sepolia.
+
+</v-clicks>
+
+<!--
+- Always rehearse on anvil first.
+- Without `--broadcast`, Forge runs the script and shows what would happen. Nothing is sent.
+- [click:2] Add the flag and see the transactions go through. Fine, it is a disposable chain.
+- Live demo: run it, show the output, point at the gas estimates.
+-->
+
+---
+
+# Key safety
+
+The important slide
+
+<div class="text-red-500 text-xl mt-4">
+
+**Never commit a private key.** Never paste a real key in your terminal history.
 
 </div>
 
-Prefer an **encrypted keystore**:
+<v-clicks>
+
+- ~~`PRIVATE_KEY` in `.env`~~ → **encrypted keystore**
+- `.env` goes in `.gitignore`. *Before* the first commit.
+- **Test-only** wallet for the course. No real funds 🙅
+
+</v-clicks>
 
 ```bash
-cast wallet import deployer --interactive   # once
+cast wallet import deployer --interactive   # once, asks key + password
 forge script ... --account deployer         # no plaintext key
 ```
 
-Put `.env` in `.gitignore`. Use a **test-only** wallet for the course.
+<!--
+- Dwell here. This is the slide I want you to remember.
+- Bots scrape GitHub for private keys. Funds are gone in seconds.
+- A key in shell history is a key on disk. `CTRL-R`
+- `cast wallet import` encrypts the key with a password. You type the password when you deploy.
+- Use a throwaway wallet. Get test ETH from a faucet.
+- This is the Lesson 7 mindset: assume somebody is looking.
+- Ask the room: who has already committed a `.env`? Hands up, no shame.
+-->
 
 ---
 
-## Deploy + verify on Sepolia
+# Deploy + verify
+
+On Sepolia
 
 ```bash
 forge script script/DeployEscrow.s.sol \
@@ -87,41 +261,101 @@ forge script script/DeployEscrow.s.sol \
   --verify --etherscan-api-key $ETHERSCAN_API_KEY
 ```
 
-`--verify` uploads your source so the explorer shows **readable code**, not just
-bytecode. Trust for your users.
+<v-clicks>
+
+- `--broadcast` — **really** send the transactions
+- `--verify` — upload source to [Etherscan](https://sepolia.etherscan.io)
+- Explorer shows **readable code**, not just bytecode
+- Verify the **token** and the **escrow** 🔍
+
+</v-clicks>
+
+<!--
+- Without `--broadcast`, we only simulate. A classic: the script "worked" and nothing is on chain.
+- Verification: Etherscan recompiles our source and compares with the on-chain bytecode.
+- Match solc version and optimizer in `foundry.toml`. A mismatch is the usual failure.
+- Show Etherscan: Read Contract, Write Contract tabs.
+- Trust: users can read what they are about to send tokens to.
+- Live demo: deploy, open the two addresses.
+-->
 
 ---
 
-## The flow
+# The flow
+
+Putting it together
 
 ```mermaid
 flowchart LR
   W[Write script] --> D[Dry run on anvil]
   D --> B[--broadcast to Sepolia]
   B --> V[--verify on Etherscan]
-  V --> C[cast: read & write live contract]
+  V --> C[cast: read & write]
 ```
+
+<!--
+- Same loop every time. Write, rehearse, broadcast, verify, poke it.
+- Next slide is the poking.
+-->
 
 ---
 
-## Talk to the live contract
+# Talk to the live contract
 
+`call` vs `send`, again (→ Lesson 4)
+
+````md magic-move
 ```bash
-cast call <ESCROW> "goal()(uint256)" --rpc-url $SEPOLIA_RPC_URL
-cast send <ESCROW> "pledge()" --value 0.01ether \
+cast call <ESCROW> "goal()(uint256)" --rpc-url $SEPOLIA_RPC_URL     # read, free
+```
+```bash
+cast call <ESCROW> "goal()(uint256)" --rpc-url $SEPOLIA_RPC_URL     # read, free
+cast send <ESCROW> "pledge(uint256)" 10ether \                      # write → tx → gas
   --account deployer --rpc-url $SEPOLIA_RPC_URL
 ```
+```bash
+cast call <ESCROW> "goal()(uint256)" --rpc-url $SEPOLIA_RPC_URL     # read, free
+cast send <TOKEN> "approve(address,uint256)" <ESCROW> 10ether \     # write → tx → gas
+  --account deployer --rpc-url $SEPOLIA_RPC_URL     
+cast send <ESCROW> "pledge(uint256)" 10ether \
+  --account deployer --rpc-url $SEPOLIA_RPC_URL
+```
+````
 
-Same `call`/`send` split from Lesson 4 — now against a public address.
+- **Read** — `call`, no gas
+
+<v-clicks at="1">
+
+- **Write** — `send`, signed, costs gas
+- Pledging takes **two** transactions. Why? 🤔
+
+</v-clicks>
+
+<!--
+- Same `call` / `send` split as Lesson 4. Now against a public address.
+- [click] Does not work: no approve
+- [click] Shout the answer. ERC-20: `approve` first, then the Escrow pulls with `transferFrom`.
+- Forgot the approve? The pledge reverts. Show it, read the error.
+- Not the target of `approve`: TOKEN
+- You also need tokens first: the deployer owns the `CampaignToken`, so `mint` to yourself.
+- Check `totalPledged()` and `pledges(<you>)` afterwards.
+-->
 
 ---
 layout: center
 ---
 
-## Hands-on / take-home
+## Take-home
 
-Deploy your `Escrow` (or `CampaignToken`) to **Sepolia** with a script,
-**verify** it, and read its state with `cast`.
+1. Write `script/DeployEscrow.s.sol` in the Lesson 8 project
+2. Dry run on anvil
+3. Deploy to **Sepolia**, **verify** both contracts
+4. `approve` + `pledge` with `cast`, then read `totalPledged()`
 
-Bring the **deployed address** to Lesson 10 —
-we build a UI on top of it.
+Bring the **deployed Escrow address** to **Lesson 10** — we build a UI on top of it.
+
+<!--
+- Hardest part is usually the keystore and the faucet. Start there.
+- Verification fails? Check solc version and optimizer first.
+- Send me the address if you get stuck.
+-->

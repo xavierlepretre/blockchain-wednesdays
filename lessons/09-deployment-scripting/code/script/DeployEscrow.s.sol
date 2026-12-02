@@ -2,33 +2,46 @@
 pragma solidity ^0.8.24;
 
 import {Script, console2} from "forge-std/Script.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {CampaignToken} from "../src/CampaignToken.sol";
 import {Escrow} from "../src/Escrow.sol";
 
-/// @title DeployEscrow — a repeatable deployment script
-/// @notice Deploys the Escrow with a configurable goal, from a key held in the
-///         environment (never hard-coded, never committed).
-/// @dev Dry run (local):
+/// @title DeployEscrow — a repeatable deployment script (Lesson 8 token Escrow)
+/// @notice Deploys a `CampaignToken` (stand-in for a stable token) and an `Escrow` priced in it.
+///         If `TOKEN` is set, reuses that token instead of deploying one.
+/// @dev Lives in the Lesson 8 project: copy to `lessons/08-token-standards/code/script/`.
+///      Dry run (local):
 ///        anvil
 ///        forge script script/DeployEscrow.s.sol --rpc-url http://127.0.0.1:8545
 ///
 ///      Real deploy + verify (Sepolia):
 ///        forge script script/DeployEscrow.s.sol \
 ///          --rpc-url $SEPOLIA_RPC_URL \
-///          --account deployer \        # a keystore account, not a raw key
+///          --account deployer \
 ///          --broadcast \
 ///          --verify --etherscan-api-key $ETHERSCAN_API_KEY
 contract DeployEscrow is Script {
-    function run() external returns (Escrow escrow) {
-        // Constructor arg comes from the environment, with a sane default.
-        uint256 goal = vm.envOr("ESCROW_GOAL", uint256(10 ether));
+    function run() external returns (CampaignToken token, Escrow escrow) {
+        // Config comes from the environment, with sane defaults.
+        uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
+        uint256 durationDays = vm.envOr("ESCROW_DAYS", uint256(7));
+        address existing = vm.envOr("TOKEN", address(0));
+        uint256 deadline = block.timestamp + durationDays * 1 days;
 
         // Everything between start/stop is broadcast as real transactions
         // (when --broadcast is set) signed by the chosen account.
         vm.startBroadcast();
-        escrow = new Escrow(goal);
+        if (existing == address(0)) {
+            token = new CampaignToken(1_000_000 ether);
+        } else {
+            token = CampaignToken(existing);
+        }
+        escrow = new Escrow(IERC20(address(token)), goal, deadline);
         vm.stopBroadcast();
 
-        console2.log("Escrow deployed at:", address(escrow));
-        console2.log("Goal (wei):", goal);
+        console2.log("Token at:", address(token));
+        console2.log("Escrow at:", address(escrow));
+        console2.log("Goal (token units):", goal);
+        console2.log("Deadline:", deadline);
     }
 }
