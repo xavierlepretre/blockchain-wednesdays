@@ -264,10 +264,80 @@ function _config(string memory name, uint256 fallbackValue) internal view return
 
 ---
 
+# Per-network token
+
+Which token does the Escrow take?
+
+````md magic-move
+```solidity
+vm.startBroadcast();
+token = new CampaignToken(1_000_000 ether);
+escrow = new Escrow(token, goal, deadline);
+vm.stopBroadcast();
+```
+```solidity
+vm.startBroadcast();
+if (block.chainid == 31337) {
+    token = new CampaignToken(1_000_000 ether);
+} else {
+    token = IERC20(vm.envAddress("TOKEN"));
+}
+escrow = new Escrow(token, goal, deadline);
+vm.stopBroadcast();
+```
+```solidity
+vm.startBroadcast();
+if (block.chainid == 31337) {
+    token = new CampaignToken(1_000_000 ether);
+} else {
+    token = IERC20(vm.envAddress("TOKEN"));
+}
+escrow = new Escrow(token, goal, deadline);
+vm.stopBroadcast();
+```
+```solidity
+vm.startBroadcast();
+if (block.chainid == 31337) {
+    token = new CampaignToken(1_000_000 ether);
+} else {
+    string memory key = string.concat("TOKEN_", vm.toString(block.chainid));
+    token = IERC20(vm.envAddress(key));
+}
+escrow = new Escrow(token, goal, deadline);
+vm.stopBroadcast();
+```
+````
+
+- **Dev (anvil)** — nothing exists yet. Deploy a fresh `CampaignToken`.
+
+<v-clicks at="1">
+
+- **Testnet, mainnet** — the token already lives there. Address is a **parameter**.
+- `vm.envAddress` — no default. Missing → script **reverts** 🙅
+- Per chain: `TOKEN_11155111` for Sepolia, `TOKEN_1` for mainnet
+
+</v-clicks>
+
+<!--
+- Same question as the goal and the days: what changes per network? The token does.
+- On anvil we own the whole chain. Nobody deployed a token for us, so the script does. Fine to mint a million.
+- [click] Dev branch: `block.chainid == 31337`. Fresh `CampaignToken`, address comes out of the script.
+- Anywhere else we don't deploy a token. On Sepolia we use an existing testnet token, anyone can mint themselves some. On mainnet it is the real one. The address is an input.
+- [click] `vm.envAddress` has no fallback on purpose. A default token address on mainnet is a bad idea. Better a loud failure than a silent wrong token.
+- [click] Same suffix trick as before, so one `.env` holds every network. Only the chain id changes.
+- Ask the room: why not default to deploying a new token everywhere? Pros / cons? Trade-offs?
+- Hint: on mainnet nobody wants to pledge in `CampaignToken`. It is worth nothing.
+- Check the address on the explorer before you broadcast. Wrong address, wrong token, no undo.
+- Current `code/script/DeployEscrow.s.sol` uses an optional `TOKEN` instead. Align the script with this slide.
+-->
+
+---
+
 # Dry run
 
 Before touching Sepolia
 
+````md magic-move
 ```bash
 anvil                                        # terminal 1
 forge script script/DeployEscrow.s.sol \
@@ -277,10 +347,22 @@ forge script script/DeployEscrow.s.sol \
 token: contract CampaignToken 0x...          # simulated
 escrow: contract Escrow 0x...
 ```
-
-<v-clicks>
+```bash
+anvil                                        # terminal 1
+forge script script/DeployEscrow.s.sol \
+  --rpc-url http://127.0.0.1:8545 \          # terminal 2
+  --broadcast
+...
+== Return ==
+token: contract CampaignToken 0x...          # real
+escrow: contract Escrow 0x...
+```
+````
 
 - No `--broadcast` → **simulation** only
+
+<v-clicks at="1">
+
 - Add `--broadcast` → transactions on anvil
 - Cheap to get wrong here. Not on Sepolia.
 
@@ -335,7 +417,7 @@ forge script ... --account deployer         # no plaintext key
 On Sepolia
 
 ```bash
-forge script script/DeployEscrow.s.sol \
+source .env && forge script script/DeployEscrow.s.sol \
   --rpc-url $SEPOLIA_RPC_URL \
   --account deployer \
   --broadcast \
@@ -346,7 +428,7 @@ forge script script/DeployEscrow.s.sol \
 
 - `--broadcast` — **really** send the transactions
 - `--verify` — upload source to [Etherscan](https://sepolia.etherscan.io)
-- Explorer shows **readable code**, not just bytecode
+- Etherscan explorer shows **readable code**, not just bytecode
 - Verify the **token** and the **escrow** 🔍
 
 </v-clicks>
