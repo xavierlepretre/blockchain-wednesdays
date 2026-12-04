@@ -187,6 +187,54 @@ contract DeployEscrow is Script {
 
 ---
 
+# Per-network config
+
+One script, many chains
+
+````md magic-move
+```solidity
+function run() external returns (CampaignToken token, Escrow escrow) {
+    uint256 goal = vm.envOr("ESCROW_GOAL", 1_000 ether);
+    uint256 durationDays = vm.envOr("ESCROW_DAYS", 7);
+    ...
+}
+```
+```solidity
+function run() external returns (CampaignToken token, Escrow escrow) {
+    uint256 goal = _config("ESCROW_GOAL", 1_000 ether);
+    uint256 durationDays = _config("ESCROW_DAYS", 7);
+    ...
+}
+
+function _config(string memory name, uint256 fallbackValue) internal view returns (uint256) {
+    uint256 generic = vm.envOr(name, fallbackValue);
+    string memory key = string.concat(name, "_", vm.toString(block.chainid));
+    return vm.envOr(key, generic);
+}
+```
+````
+
+<v-clicks at="1">
+
+- **`block.chainid`** — the chain behind `--rpc-url`. *Anvil 31337, Sepolia 11155111.*
+- **Suffix the name** — `ESCROW_GOAL_31337`, `ESCROW_GOAL_11155111`
+- **Lookup order** — `NAME_<chainid>` → `NAME` → default in code
+- Set only what differs 🪜
+
+</v-clicks>
+
+<!--
+- Problem: anvil and Sepolia want different settings. One day on anvil, a week on Sepolia. One script.
+- [click] `block.chainid` tells the script which chain the `--rpc-url` points to. No flag to forget.
+- [click] We suffix the variable name with it. Same idea as `.env` files per network, but inside one `.env`.
+- [click] Chain-specific first, then the plain name, then the default. Pull the lookup into one helper so `run()` stays readable.
+- [click] Set only what differs. Everything else falls back.
+- Ask the room: what happens on mainnet if nobody set anything? The default. Genius idea, or bad idea?
+- Full script in `code/script/DeployEscrow.s.sol`.
+-->
+
+---
+
 # Dry run
 
 Before touching Sepolia

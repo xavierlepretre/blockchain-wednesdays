@@ -45,8 +45,9 @@ that become real transactions."* Then show the script.
   scripted. `forge create` is fine for a toy; scripts are how real projects ship.
 - **`vm.startBroadcast()` / `stopBroadcast()`.** Only calls between them are
   broadcast (when `--broadcast` is passed). Outside, the script just simulates.
-- **Constructor args from env.** `vm.envOr("ESCROW_GOAL", 1_000 ether)` and `vm.envOr("ESCROW_DAYS", 7)` (deadline = now + days) keep
-  config out of code and makes the same script work across environments.
+- **Constructor args from env.** `ESCROW_GOAL` and `ESCROW_DAYS` (deadline = now + days) keep
+  config out of code. A `_config` helper looks up `ESCROW_GOAL_<chainid>` first (anvil 31337, Sepolia 11155111),
+  then `ESCROW_GOAL`, then the default, so the same script works on every network.
 - **Key safety (dwell here).** Never commit keys; never hard-code them. Prefer
   an **encrypted keystore** (`cast wallet import deployer --interactive`) and
   deploy with `--account deployer`, so no plaintext key touches disk or shell

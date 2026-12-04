@@ -9,7 +9,9 @@ import {Escrow} from "../src/Escrow.sol";
 /// @title DeployEscrow — a repeatable deployment script (Lesson 8 token Escrow)
 /// @notice Deploys a `CampaignToken` (stand-in for a stable token) and an `Escrow` priced in it.
 ///         If `TOKEN` is set, reuses that token instead of deploying one.
-/// @dev Lives in the Lesson 8 project: copy to `lessons/08-token-standards/code/script/`.
+/// @dev Config lookup order: `ESCROW_GOAL_<chainid>`, then `ESCROW_GOAL`, then the default
+///      (same for `ESCROW_DAYS`). Anvil is 31337, Sepolia is 11155111.
+///      Lives in the Lesson 8 project: copy to `lessons/08-token-standards/code/script/`.
 ///      Dry run (local):
 ///        anvil
 ///        forge script script/DeployEscrow.s.sol --rpc-url http://127.0.0.1:8545
@@ -22,9 +24,9 @@ import {Escrow} from "../src/Escrow.sol";
 ///          --verify --etherscan-api-key $ETHERSCAN_API_KEY
 contract DeployEscrow is Script {
     function run() external returns (CampaignToken token, Escrow escrow) {
-        // Config comes from the environment, with sane defaults.
-        uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
-        uint256 durationDays = vm.envOr("ESCROW_DAYS", uint256(7));
+        // Config comes from the environment, per target network, with sane defaults.
+        uint256 goal = _config("ESCROW_GOAL", 1_000 ether);
+        uint256 durationDays = _config("ESCROW_DAYS", 7);
         address existing = vm.envOr("TOKEN", address(0));
         uint256 deadline = block.timestamp + durationDays * 1 days;
 
@@ -43,5 +45,12 @@ contract DeployEscrow is Script {
         console2.log("Escrow at:", address(escrow));
         console2.log("Goal (token units):", goal);
         console2.log("Deadline:", deadline);
+    }
+
+    /// @dev Looks up `NAME_<chainid>` (e.g. `ESCROW_GOAL_11155111`), then `NAME`, then the default.
+    function _config(string memory name, uint256 defaultValue) internal view returns (uint256) {
+        uint256 generic = vm.envOr(name, defaultValue);
+        string memory key = string.concat(name, "_", vm.toString(block.chainid));
+        return vm.envOr(key, generic);
     }
 }
