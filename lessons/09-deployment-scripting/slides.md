@@ -436,6 +436,7 @@ source .env && forge script script/DeployEscrow.s.sol \
 - `--verify` — upload source to [Etherscan](https://sepolia.etherscan.io)
 - Etherscan explorer shows **readable code**, not just bytecode
 - Verify the **token** and the **escrow** 🔍
+- Log goes into `broadcast/**/run-latest.json`
 
 </v-clicks>
 
@@ -467,6 +468,46 @@ flowchart LR
 - Next slide is the poking.
 -->
 
+---
+
+# What goes in Git
+Commit the recipe, not the secrets
+<div class="grid grid-cols-2 gap-8">
+<div>
+
+### ✅ Commit
+<v-clicks>
+
+- `src/`, `test/`, `script/`
+- `foundry.toml`, `remappings.txt`
+- `.env.example` with **empty / demo** values
+- `.gitignore`
+- Final **testnet / mainnet** addresses, in the README or a `deployments/` file
+
+</v-clicks>
+</div>
+<div>
+
+### 🚫 Don't commit
+<v-clicks>
+
+- `.env` and any file holding keys or API keys
+- **Keystores** and private keys, even for testnet
+- `broadcast/*/31337/`: local **anvil** deployments, the addresses are gone when anvil restarts
+- `cache/` and `out/` build output
+
+</v-clicks>
+</div>
+</div>
+<!--
+- Rule of thumb: if it grants access, or anyone can regenerate it, do not commit it.
+- A leaked key stays in Git history after you delete the file. Bots scan GitHub within seconds. Rotate the key, do not just remove it.
+- `.env.example` documents which variables are needed without exposing values.
+- `broadcast/` on a real network is useful: it records addresses and tx hashes, to be used by the GUI. Anvil runs (chain id 31337) are throwaway, so ignore `broadcast/31337`.
+- The anvil default keys are public, so not secret. Keep the habit of never committing a key anyway.
+- `lib/` is a git submodule when installed with `forge install`: commit the reference, not the files.
+- Quick check: `git status` before every commit, and `git log -p -S PRIVATE_KEY` if unsure.
+-->
 ---
 
 # Talk to the live contract
