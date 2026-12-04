@@ -71,6 +71,37 @@ anvil or Sepolia
 
 ---
 
+# Staging vs prod
+
+Where does a testnet fit?
+
+<v-clicks>
+
+- **Staging** — a dress rehearsal. Same code, same script, **testnet** 🎭
+- **Prod** — mainnet. Real ETH, real users, no undo
+- **Testnet** — a public chain with worthless coins. *Sepolia is ours.*
+- **Flow** — anvil → Sepolia → mainnet
+- Same script at each step. Only RPC URL, **keys** and env vars change ↗
+
+</v-clicks>
+
+<div class="mt-6 text-red-500">Testnet is not mainnet. **Never reuse a testnet key on mainnet.**</div>
+
+<!--
+- Software teams know this: dev, staging, prod. Blockchain has the same ladder.
+- [click] Staging is where we find out the script works on a real network. Other people can see it, wallets and Etherscan work.
+- [click] Prod is mainnet. Same tooling, real money, and the deploy cannot be undone.
+- [click] A testnet is a public chain whose coins have no value. Sepolia is the one we use. Faucets hand out test ETH.
+- [click] Local first, then testnet, then mainnet. Each step catches a different class of mistake.
+- [click] The script does not change between steps. Only the config does. That is the point of scripting.
+- Differences to mention: testnets already have tokens with open minting, so anyone can mint themselves some. No need to deploy our own mock. We pass its address to the script. On mainnet we point at the real token.
+- Testnets get deprecated. Goerli is gone. Sepolia may be replaced one day, so check before the course.
+- Ask the room: what bug would only show up on a testnet and not on anvil? Think RPC limits, block times, other users.
+- Key hygiene: separate keys per environment. A leaked testnet key should cost nothing.
+-->
+
+---
+
 # Why scripts?
 
 Beyond `forge create`
@@ -129,28 +160,26 @@ contract DeployEscrow is Script {
 ```
 ```solidity
 contract DeployEscrow is Script {
-    function run() external returns (CampaignToken token, Escrow escrow) {
+    function run() external returns (IERC20 token, Escrow escrow) {
         uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
         uint256 durationDays = vm.envOr("ESCROW_DAYS", uint256(7));
         uint256 deadline = block.timestamp + durationDays * 1 days;
 
         vm.startBroadcast();
         token = new CampaignToken(1_000_000 ether);
-        escrow = new Escrow(IERC20(address(token)), goal, deadline);
+        escrow = new Escrow(token, goal, deadline);
         vm.stopBroadcast();
     }
 }
 ```
 ```solidity
 contract DeployEscrow is Script {
-    function run() external returns (CampaignToken token, Escrow escrow) {
-        uint256 goal = vm.envOr("ESCROW_GOAL", uint256(1_000 ether));
-        uint256 durationDays = vm.envOr("ESCROW_DAYS", uint256(7));
-        uint256 deadline = block.timestamp + durationDays * 1 days;
+    function run() external returns (IERC20 token, Escrow escrow) {
+        ...
 
         vm.startBroadcast();
         token = new CampaignToken(1_000_000 ether);
-        escrow = new Escrow(IERC20(address(token)), goal, deadline);
+        escrow = new Escrow(token, goal, deadline);
         vm.stopBroadcast();
 
         console2.log("Token at:", address(token));

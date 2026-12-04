@@ -23,7 +23,7 @@ import {Escrow} from "../src/Escrow.sol";
 ///          --broadcast \
 ///          --verify --etherscan-api-key $ETHERSCAN_API_KEY
 contract DeployEscrow is Script {
-    function run() external returns (CampaignToken token, Escrow escrow) {
+    function run() external returns (IERC20 token, Escrow escrow) {
         // Config comes from the environment, per target network, with sane defaults.
         uint256 goal = _config("ESCROW_GOAL", 1_000 ether);
         uint256 durationDays = _config("ESCROW_DAYS", 7);
@@ -38,7 +38,7 @@ contract DeployEscrow is Script {
         } else {
             token = CampaignToken(existing);
         }
-        escrow = new Escrow(IERC20(address(token)), goal, deadline);
+        escrow = new Escrow(token, goal, deadline);
         vm.stopBroadcast();
 
         console2.log("Token at:", address(token));
