@@ -392,20 +392,26 @@ The important slide
 - ~~`PRIVATE_KEY` in `.env`~~ → **encrypted keystore**
 - `.env` goes in `.gitignore`. *Before* the first commit.
 - **Test-only** wallet for the course. No real funds 🙅
+- **Hardware wallet** — key never leaves the device. *Real funds? This.* 🔐
 
 </v-clicks>
 
 ```bash
 cast wallet import deployer --interactive   # once, asks key + password
 forge script ... --account deployer         # no plaintext key
+forge script ... --ledger                   # Ledger, confirm on device
+forge script ... --trezor                   # Trezor, confirm on device
 ```
 
 <!--
 - Dwell here. This is the slide I want you to remember.
-- Bots scrape GitHub for private keys. Funds are gone in seconds.
+- [click] Bots scrape GitHub for private keys. Funds are gone in seconds.
 - A key in shell history is a key on disk. `CTRL-R`
 - `cast wallet import` encrypts the key with a password. You type the password when you deploy.
-- Use a throwaway wallet. Get test ETH from a faucet.
+- [click:2] Use a throwaway wallet. Get test ETH from a faucet.
+- [click] Hardware wallets: Forge signs through the device with `--ledger` or `--trezor`. The key never touches your laptop. You confirm each transaction on the device screen.
+- Add `--sender <address>` if Forge needs to know which account to use. Mind the derivation path, `--mnemonic-derivation-path` or `--hd-paths`, if the address differs from what you expect.
+- For mainnet, this is the way. For the course, the keystore is enough. Show of hands: who owns a Ledger or Trezor?
 - This is the Lesson 7 mindset: assume somebody is looking.
 - Ask the room: who has already committed a `.env`? Hands up, no shame.
 -->
