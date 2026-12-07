@@ -170,7 +170,7 @@ export function getWalletClient() {
 ```
 ````
 
-- **`http()`** — plain RPC calls. *No wallet.*
+- **`http()`** — plain RPC calls. *No wallet.* Add fallbacks
 
 <v-clicks at="1" depth="2">
 
@@ -267,7 +267,7 @@ goalEl.textContent = `${formatUnits(goal, decimals)} ${symbol}`;
 ````
 
 - **No wallet** — no signature, no gas
-  - **Typed** — return type inferred from the ABI
+  - **Typed** — return type inferred from the ABI. Native [`bigint`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt)
 
 <v-clicks at="1">
 
@@ -407,7 +407,7 @@ await publicClient.waitForTransactionReceipt({ hash: pledgeHash });
 <v-clicks at="5">
 
 - `pledge` on the **escrow**, which pulls the tokens with `transferFrom` ⛽
-- wait for it to be mined
+- wait for it to be mined → UI accounts for delay
 
 </v-clicks>
 
@@ -443,7 +443,8 @@ publicClient.watchContractEvent({
 
 - **Event** — logged on-chain at each pledge (→ Lesson 5)
 - **`onLogs`** — page hears it, no refresh
-- **Polling** — viem asks the node every few seconds *under the hood*
+- **Polling** — viem asks the node every few seconds *under the hood*, or use Websockets
+- Can update `totalPledged` live.
 
 </v-clicks>
 
@@ -620,6 +621,33 @@ escrow.watchEvent.Pledged({ backer: account }, {
 -->
 
 ---
+
+# Viem extras
+
+- Test client for Anvil to cheat:
+  - `vm.prank` → `impersonateAccount`
+  - `vm.warp` → `increaseTime`
+- `.simulateContract` / `escrow.simulate`.
+- Backend scripts in-memory keys: `privateKeyToAccount` / `mnemonicToAccount`
+- [Wagmi](https://wagmi.sh) for React: when doing nice site. Others exist.
+
+<!--
+- Test example:
+  ```ts
+  import { createTestClient, http, publicActions, walletActions } from 'viem'
+  import { foundry } from 'viem/chains'
+
+  export const testClient = createTestClient({
+    chain: foundry,
+    mode: 'anvil',
+    transport: http(),
+  })
+    .extend(publicActions)
+    .extend(walletActions)
+  ```
+-->
+
+---
 layout: center
 ---
 
@@ -632,7 +660,7 @@ npm run dev
 
 <v-clicks>
 
-1. Paste your Lesson 9 address into `escrowAbi.ts`
+1. Paste your Lesson 9 address into `escrowAbi.ts` & `erc20Abi.ts`
 2. Connect MetaMask
 3. Pledge
 4. Watch the total update
@@ -644,10 +672,10 @@ npm run dev
 <!--
 - Walk the room. Most problems will be a wrong address or the wrong network in MetaMask.
 - Check MetaMask is on Sepolia before anything else.
-- [click:1] Address from your Lesson 9 deploy. Not mine.
-- [click:2] Connect.
-- [click:3] Small amount. Testnet ETH, but still.
-- [click:4] The total should move without a refresh.
+- [click] Address from your Lesson 9 deploy. Not mine.
+- [click] Connect.
+- [click] Small amount. Testnet ETH, but still.
+- [click] The total should move without a refresh.
 - Anyone stuck for more than five minutes: pair up.
 -->
 

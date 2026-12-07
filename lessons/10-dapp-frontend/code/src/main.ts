@@ -1,4 +1,4 @@
-import { formatEther, formatUnits, parseUnits } from "viem";
+import { formatEther, formatUnits, getContract, parseUnits } from "viem";
 import { publicClient, getWalletClient } from "./clients";
 import { erc20Abi } from "./erc20Abi";
 import { escrowAbi, ESCROW_ADDRESS } from "./escrowAbi";
@@ -88,6 +88,44 @@ async function pledge() {
       args: [amount],
     });
 
+    statusEl.textContent = `Sent ${pledgeHash}. Waiting for confirmation...`;
+    await publicClient.waitForTransactionReceipt({ hash: pledgeHash });
+    statusEl.textContent = "Pledge confirmed!";
+    await refreshState();
+  } catch (err) {
+    statusEl.textContent = `Error: ${(err as Error).message}`;
+  }
+}
+
+// --- WRITE (OOP style): same as pledge(), using viem's `getContract` ---------
+async function pledge_oop() {
+  if (!account) return;
+  const wallet = getWalletClient();
+
+  try {
+    const escrow = getContract({
+      address: ESCROW_ADDRESS,
+      abi: escrowAbi,
+      client: { public: publicClient, wallet },
+    });
+    const token = getContract({
+      address: await escrow.read.token(),
+      abi: erc20Abi,
+      client: { public: publicClient, wallet },
+    });
+
+    const decimals = await token.read.decimals();
+    const amount = parseUnits(amountInput.value, decimals);
+
+    if ((await token.read.allowance([account, ESCROW_ADDRESS])) < amount) {
+      statusEl.textContent = "Confirm in your wallet...";
+      const approveHash = await token.write.approve([ESCROW_ADDRESS, amount], { account });
+      statusEl.textContent = `Sent ${approveHash}. Waiting for confirmation...`;
+      await publicClient.waitForTransactionReceipt({ hash: approveHash });
+    }
+
+    statusEl.textContent = "Confirm in your wallet...";
+    const pledgeHash = await escrow.write.pledge([amount], { account });
     statusEl.textContent = `Sent ${pledgeHash}. Waiting for confirmation...`;
     await publicClient.waitForTransactionReceipt({ hash: pledgeHash });
     statusEl.textContent = "Pledge confirmed!";
