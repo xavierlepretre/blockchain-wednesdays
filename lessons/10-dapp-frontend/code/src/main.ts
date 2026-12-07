@@ -1,5 +1,6 @@
-import { formatEther, parseEther } from "viem";
+import { formatEther, parseEther, parseUnits } from "viem";
 import { publicClient, getWalletClient } from "./clients";
+import { erc20Abi } from "./erc20Abi";
 import { escrowAbi, ESCROW_ADDRESS } from "./escrowAbi";
 
 // --- Grab UI elements --------------------------------------------------------
@@ -46,17 +47,38 @@ async function pledge() {
   const wallet = getWalletClient();
 
   try {
+    const tokenAddress = await publicClient.readContract({
+      address: ESCROW_ADDRESS,
+      abi: escrowAbi,
+      functionName: "token",
+    });
+    const decimals = await publicClient.readContract({ address: tokenAddress, abi: erc20Abi, functionName: "decimals" });
+    const amount = parseUnits(amountInput.value, decimals);
+    const allowance = await publicClient.readContract({
+      address: tokenAddress, abi: erc20Abi,
+      functionName: "allowance", args: [account, ESCROW_ADDRESS],
+    });
+
+    if (allowance < amount) {
+      statusEl.textContent = "Confirm in your wallet...";
+      const approveHash = await wallet.writeContract({
+        account, address: tokenAddress, abi: erc20Abi,
+        functionName: "approve", args: [ESCROW_ADDRESS, amount],
+      });
+      statusEl.textContent = `Sent ${approveHash}. Waiting for confirmation...`;
+      await publicClient.waitForTransactionReceipt({ hash: approveHash });
+    }    
     statusEl.textContent = "Confirm in your wallet...";
-    const hash = await wallet.writeContract({
+    const pledgeHash = await wallet.writeContract({
       account,
       address: ESCROW_ADDRESS,
       abi: escrowAbi,
       functionName: "pledge",
-      value: parseEther(amountInput.value || "0"),
+      args: [amount],
     });
 
-    statusEl.textContent = `Sent ${hash}. Waiting for confirmation...`;
-    await publicClient.waitForTransactionReceipt({ hash });
+    statusEl.textContent = `Sent ${pledgeHash}. Waiting for confirmation...`;
+    await publicClient.waitForTransactionReceipt({ hash: pledgeHash });
     statusEl.textContent = "Pledge confirmed!";
     await refreshState();
   } catch (err) {
