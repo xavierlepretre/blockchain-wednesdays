@@ -1,4 +1,4 @@
-import { formatEther, parseEther, parseUnits } from "viem";
+import { formatEther, formatUnits, parseUnits } from "viem";
 import { publicClient, getWalletClient } from "./clients";
 import { erc20Abi } from "./erc20Abi";
 import { escrowAbi, ESCROW_ADDRESS } from "./escrowAbi";
@@ -8,6 +8,7 @@ const connectBtn = document.querySelector<HTMLButtonElement>("#connect")!;
 const pledgeBtn = document.querySelector<HTMLButtonElement>("#pledge")!;
 const amountInput = document.querySelector<HTMLInputElement>("#amount")!;
 const accountEl = document.querySelector<HTMLSpanElement>("#account")!;
+const tokenEl = document.querySelector<HTMLSpanElement>("#token")!;
 const goalEl = document.querySelector<HTMLSpanElement>("#goal")!;
 const totalEl = document.querySelector<HTMLSpanElement>("#total")!;
 const statusEl = document.querySelector<HTMLParagraphElement>("#status")!;
@@ -16,7 +17,7 @@ let account: `0x${string}` | undefined;
 
 // --- READ: view calls via the public client (free, no wallet) ----------------
 async function refreshState() {
-  const [goal, total] = await Promise.all([
+  const [goal, total, tokenAddress] = await Promise.all([
     publicClient.readContract({
       address: ESCROW_ADDRESS,
       abi: escrowAbi,
@@ -27,9 +28,19 @@ async function refreshState() {
       abi: escrowAbi,
       functionName: "totalPledged",
     }),
+    publicClient.readContract({
+      address: ESCROW_ADDRESS,
+      abi: escrowAbi,
+      functionName: "token",
+    }),
   ]);
-  goalEl.textContent = `${formatEther(goal)} ETH`;
-  totalEl.textContent = `${formatEther(total)} ETH`;
+  const [symbol, decimals] = await Promise.all([
+    publicClient.readContract({ address: tokenAddress, abi: erc20Abi, functionName: "symbol" }),
+    publicClient.readContract({ address: tokenAddress, abi: erc20Abi, functionName: "decimals" }),
+  ]);
+  tokenEl.textContent = `${symbol} (${tokenAddress})`;
+  goalEl.textContent = `${formatUnits(goal, decimals)} ${symbol}`;
+  totalEl.textContent = `${formatUnits(total, decimals)} ${symbol}`;
 }
 
 // --- CONNECT: ask the wallet for accounts ------------------------------------

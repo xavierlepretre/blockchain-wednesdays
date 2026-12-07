@@ -106,6 +106,43 @@ Same split as Lesson 3. *Reading is free, writing costs.*
 
 ---
 
+# RPC and `window.ethereum`
+
+How a page talks to a chain.
+
+```ts
+// JSON-RPC request, same shape over http or via the wallet
+{ "jsonrpc": "2.0", "id": 1, "method": "eth_blockNumber", "params": [] }
+```
+
+<v-clicks>
+
+- **RPC** — a node exposes JSON-RPC methods: `eth_call`, `eth_getLogs`, `eth_sendRawTransaction`
+- **`http()`** — the page calls a node directly. *Read only, no key handling.*
+- **`window.ethereum`** — object injected by the wallet extension into every page
+- **EIP-1193** — one method: `request({ method, params })`. *The standard behind it.*
+- **Signing** — `eth_sendTransaction` → pop-up → the wallet signs, the page never sees the key 🔐 → `eth_sendRawTransaction`
+- **Any site** - access to `window.ethereum` → MetaMask confirms connection 🥷.
+
+</v-clicks>
+
+<!--
+- Everything the page does with the chain is a JSON-RPC call.
+- Same thing we saw with `cast` and `anvil`.
+- [click] A node exposes methods. `eth_call` for views, `eth_getLogs` for events, `eth_sendRawTransaction` for signed transactions.
+- [click] A page can call a node over plain HTTP. Fine for reads. Nobody's key is involved.
+- [click] For writes, we need the user's key. The page has none, and shouldn't.
+- So the wallet extension injects `window.ethereum` into every page. Open the console, type it, show the object.
+- [click] EIP-1193 is the standard: one method, `request`. Wallets other than MetaMask follow it too.
+- [click] The page asks `eth_requestAccounts` or `eth_sendTransaction`. Wallet shows a pop-up, user approves, wallet signs. Key stays inside.
+- Ask: what is `window.ethereum` if no wallet is installed? Undefined.
+- As if not logged in.
+- We handle that later.
+- [click] Ask: can any website read it? Yes. What can it do without approval? Not much. Why is that good?
+-->
+
+---
+
 # Two clients
 
 In code.
@@ -416,6 +453,170 @@ publicClient.watchContractEvent({
 - [click] The callback gets the new logs. Update the total, add a line.
 - [click] Not magic. viem polls the node. Don't promise real-time to anyone.
 - Demo cue: open two browser windows, pledge in one, watch the other update.
+-->
+
+---
+
+# What it looks like
+
+Tedious to read
+
+```ts {*}{maxHeight:'380px'}
+async function pledge() {
+  if (!account) return;
+  const wallet = getWalletClient();
+
+  try {
+    const tokenAddress = await publicClient.readContract({
+      address: ESCROW_ADDRESS,
+      abi: escrowAbi,
+      functionName: "token",
+    });
+    const decimals = await publicClient.readContract({ address: tokenAddress, abi: erc20Abi, functionName: "decimals" });
+    const amount = parseUnits(amountInput.value, decimals);
+    const allowance = await publicClient.readContract({
+      address: tokenAddress, abi: erc20Abi,
+      functionName: "allowance", args: [account, ESCROW_ADDRESS],
+    });
+
+    if (allowance < amount) {
+      statusEl.textContent = "Confirm in your wallet...";
+      const approveHash = await wallet.writeContract({
+        account, address: tokenAddress, abi: erc20Abi,
+        functionName: "approve", args: [ESCROW_ADDRESS, amount],
+      });
+      statusEl.textContent = `Sent ${approveHash}. Waiting for confirmation...`;
+      await publicClient.waitForTransactionReceipt({ hash: approveHash });
+    }    
+    statusEl.textContent = "Confirm in your wallet...";
+    const pledgeHash = await wallet.writeContract({
+      account,
+      address: ESCROW_ADDRESS,
+      abi: escrowAbi,
+      functionName: "pledge",
+      args: [amount],
+    });
+
+    statusEl.textContent = `Sent ${pledgeHash}. Waiting for confirmation...`;
+    await publicClient.waitForTransactionReceipt({ hash: pledgeHash });
+    statusEl.textContent = "Pledge confirmed!";
+    await refreshState();
+  } catch (err) {
+    statusEl.textContent = `Error: ${(err as Error).message}`;
+  }
+}
+```
+
+Not very OOP.
+
+<!--
+- Scroll to show
+-->
+
+---
+
+# Wrap it: `getContract`
+
+Bind address + ABI + client once. Call functions by name.
+
+````md magic-move
+```ts
+const goal = await publicClient.readContract({
+  address: ESCROW_ADDRESS, abi: escrowAbi, functionName: "goal",
+});
+```
+```ts
+import { getContract } from "viem";
+
+const goal = await publicClient.readContract({
+  address: ESCROW_ADDRESS, abi: escrowAbi, functionName: "goal",
+});
+
+const escrow = getContract({
+  address: ESCROW_ADDRESS,
+  abi: escrowAbi,
+  client: { public: publicClient, wallet },
+});
+```
+```ts
+const escrow = getContract({
+  address: ESCROW_ADDRESS,
+  abi: escrowAbi,
+  client: { public: publicClient, wallet },
+});
+const goal = await escrow.read.goal();
+```
+```ts
+const escrowAbi = [ ... ] as const; // <-- necessary
+
+const escrow = getContract({
+  address: ESCROW_ADDRESS,
+  abi: escrowAbi,
+  client: { public: publicClient, wallet },
+});
+const goal = await escrow.read.goal();
+```
+```ts
+const escrow = getContract({
+  address: ESCROW_ADDRESS,
+  abi: escrowAbi,
+  client: { public: publicClient, wallet },
+});
+const goal = await escrow.read.goal();
+
+const pledgeHash = await escrow.write.pledge([amount], { account });
+await publicClient.waitForTransactionReceipt({ hash: pledgeHash });
+```
+```ts
+...
+const goal = await escrow.read.goal();
+
+const token = getContract({
+  address: await escrow.read.token(), abi: erc20Abi,
+  client: { public: publicClient, wallet },
+});
+if (await token.read.allowance([account, ESCROW_ADDRESS]) < amount) {
+  const approveHash = await token.write.approve([ESCROW_ADDRESS, amount], { account });
+  await publicClient.waitForTransactionReceipt({ hash: approveHash });
+}
+
+const pledgeHash = await escrow.write.pledge([amount], { account });
+await publicClient.waitForTransactionReceipt({ hash: pledgeHash });
+```
+```ts
+...
+const goal = await escrow.read.goal();
+const token = ...
+
+const pledgeHash = await escrow.write.pledge([amount], { account });
+await publicClient.waitForTransactionReceipt({ hash: pledgeHash });
+
+escrow.watchEvent.Pledged({ backer: account }, {
+  onLogs: (logs) => { /* update the UI */ },
+});
+```
+````
+
+<v-clicks at="1">
+
+- **`getContract`** — one typed object per deployed contract
+- **`.read.goal()`** — easier, compiler catches typos
+- **`as const` ABI** — `escrow.read.` autocompletes names, args and return types
+- **`.write.pledge()`** — easier again; syntactic sugar
+- Token too, with `erc20Abi`
+- **`.watchEvent.Pledged()`** — elegant
+
+</v-clicks>
+
+<!--
+- Pain point: we repeated `address` and `abi` on every call.
+- [click] Bind them once in `getContract`.
+- Pass a public client for reads, a wallet client for writes.
+- [click] Typos in a function name or a wrong argument type fail at compile time, not at the MetaMask popup.
+- [click] The ABI must be typed `as const`, else viem cannot infer anything and you get `unknown`.
+- [click] It is sugar. Same JSON-RPC calls as before.
+- [click] The token address is only known at runtime, so build that contract after reading `token()`.
+- `write` needs the wallet client with an account; pass `account` if the wallet client has none.
 -->
 
 ---
