@@ -87,7 +87,8 @@ flowchart LR
   UI -->|write: sign + send| WAL[Wallet client → MetaMask]
   WAL --> CH[(Contract on Sepolia)]
   PUB --> CH
-  CH -->|events / logs| UI
+  CH --> PUB
+  PUB -->|watch: events / logs| UI
 ```
 
 <v-click>
@@ -147,7 +148,7 @@ How a page talks to a chain.
 
 In code.
 
-````md magic-move [client.ts]
+````md magic-move [src/client.ts]
 ```ts
 // read-only, talks to an RPC node
 export const publicClient = createPublicClient({
@@ -195,7 +196,7 @@ export function getWalletClient() {
 
 `forge build` already wrote it.
 
-```ts [out/Escrow.sol/Escrow.json]
+```ts [src/escrowAbi.ts]
 export const escrowAbi = [
   { type: "function", name: "goal", stateMutability: "view",
     inputs: [], outputs: [{ type: "uint256" }] },
@@ -662,7 +663,7 @@ npm run dev
 
 1. Paste your Lesson 9 address into `escrowAbi.ts` & `erc20Abi.ts`
 2. Connect MetaMask
-3. Pledge
+3. Approve & pledge
 4. Watch the total update
 
 </v-clicks>
