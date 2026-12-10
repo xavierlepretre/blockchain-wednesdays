@@ -16,7 +16,7 @@ mdc: true
 - It's first time I do this one, with a presentation.
 - Structure:
   - Fundamentals.
-  - Experiment easy way - hands on from then on
+  - Experiment easy way — hands on from then on
   - Do some Solidity.
   - Do better with tests.
   - Deeper looks.
@@ -72,7 +72,7 @@ Before we touch Ethereum, we assemble the primitives a blockchain is made of.
 </v-click>
 <v-click>
 
-- **RLP** - deterministic encoding for Ethereum
+- **RLP** — deterministic encoding for Ethereum
 
 </v-click>
 <v-click>

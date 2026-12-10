@@ -22,7 +22,7 @@ Lesson 6 · Ethereum & Solidity for developers
 <v-clicks>
 
 - **Immutable** — can't hotfix deployed code.
-- **Transparent** - code is there for all to see.
+- **Transparent** — code is there for all to see.
 - **Adversarial** — someone is paid to break it.
 - **Real money** — the bug has a bounty on it.
 

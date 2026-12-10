@@ -123,7 +123,7 @@ How a page talks to a chain.
 - **`window.ethereum`** — object injected by the wallet extension into every page
 - **EIP-1193** — one method: `request({ method, params })`. *The standard behind it.*
 - **Signing** — `eth_sendTransaction` → pop-up → the wallet signs, the page never sees the key 🔐 → `eth_sendRawTransaction`
-- **Any site** - access to `window.ethereum` → MetaMask confirms connection 🥷.
+- **Any site** — access to `window.ethereum` → MetaMask confirms connection 🥷.
 
 </v-clicks>
 
@@ -272,8 +272,8 @@ goalEl.textContent = `${formatUnits(goal, decimals)} ${symbol}`;
 
 <v-clicks at="1">
 
-- **token** address - collected from escrow → robust
-- token **information** - collected from token
+- **token** address — collected from escrow → robust
+- token **information** — collected from token
 - **`formatUnits`** — raw token units → human amount, using the token's `decimals`
 
 </v-clicks>

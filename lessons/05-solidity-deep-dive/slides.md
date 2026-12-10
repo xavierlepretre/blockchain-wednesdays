@@ -162,7 +162,7 @@ contract Escrow {
 - [click] Conventional way to use `_` for potentially confusing variables.
 - [click] Will the goal change?
 - [click] Could be meaningful to add error in constructor.
-- -> no deployed code.
+- → no deployed code.
 -->
 
 ---
@@ -327,7 +327,7 @@ function withdraw() public {
 - [click] Can put message or error code. Clients can read it.
 - [click] Potential problems:
 - Not owner calling.
-- Backers believing goal not reached -> backing more than intended.
+- Backers believing goal not reached → backing more than intended.
 -->
 
 ---
@@ -384,7 +384,7 @@ contract Escrow {
 </v-clicks>
 
 <!--
-- [click] `SendFailed` sounds generic enough -> outside the contract.
+- [click] `SendFailed` sounds generic enough → outside the contract.
 -->
 
 ---
@@ -445,10 +445,10 @@ function withdraw() public {
 
 <!--
 - What are we going to do?
-- [click] This time sounds specific to smart contract -> inside.
+- [click] This time sounds specific to smart contract → inside.
 - Pros and cons of both values in error.
 - Which command will be use?
-- [click] `require` is `if not -> revert`.
+- [click] `require` is `if not → revert`.
 - [click:2] If withdraw only goal, what happens to remainder? Belongs to whom?
 - [click] Can rely on Solidity. And if frequent function used.
 - [click] Anyone can withdraw?
@@ -773,7 +773,7 @@ contract Escrow {
 - [click:2] Failure: Goal not reached.
 - Failure: nobody withdraws after goal reached.
 - Failure: backer deposits after withdrawal.
-- [click] Contract state as in state machine. receiving -> reached / failed -> withdrawn / wind-down.
+- [click] Contract state as in state machine. receiving → reached / failed → withdrawn / wind-down.
 -->
 
 ---
@@ -1353,7 +1353,7 @@ contract Escrow {
 
 <!--
 - [click] Talk about block number as a deadline.
-- [click] Conflict especially that 1 block -> 1 timestamp.
+- [click] Conflict especially that 1 block → 1 timestamp.
 - Note how `require`s come before. Save gas.
 -->
 
