@@ -8,7 +8,8 @@ import {Escrow} from "../src/Escrow.sol";
 
 /// @title DeployEscrow — a repeatable deployment script (Lesson 8 token Escrow)
 /// @notice Deploys a `CampaignToken` (stand-in for a stable token) and an `Escrow` priced in it.
-///         If `TOKEN` is set, reuses that token instead of deploying one.
+///         On anvil (31337) it deploys a fresh `CampaignToken`. On any other chain it requires
+///         `TOKEN_<chainid>` (e.g. `TOKEN_11155111`) and reverts if it is missing.
 /// @dev Config lookup order: `ESCROW_GOAL_<chainid>`, then `ESCROW_GOAL`, then the default
 ///      (same for `ESCROW_DAYS`). Anvil is 31337, Sepolia is 11155111.
 ///      Lives in the Lesson 8 project: copy to `lessons/08-token-standards/code/script/`.
@@ -27,16 +28,17 @@ contract DeployEscrow is Script {
         // Config comes from the environment, per target network, with sane defaults.
         uint256 goal = _config("ESCROW_GOAL", 1_000 ether);
         uint256 durationDays = _config("ESCROW_DAYS", 7);
-        address existing = vm.envOr("TOKEN", address(0));
         uint256 deadline = block.timestamp + durationDays * 1 days;
 
         // Everything between start/stop is broadcast as real transactions
         // (when --broadcast is set) signed by the chosen account.
         vm.startBroadcast();
-        if (existing == address(0)) {
+        if (block.chainid == 31337) {
             token = new CampaignToken(1_000_000 ether);
         } else {
-            token = CampaignToken(existing);
+            // No default on purpose: a missing token must fail loudly.
+            string memory key = string.concat("TOKEN_", vm.toString(block.chainid));
+            token = IERC20(vm.envAddress(key));
         }
         escrow = new Escrow(token, goal, deadline);
         vm.stopBroadcast();
