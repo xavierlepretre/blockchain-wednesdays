@@ -73,6 +73,12 @@ Foundry project in [`code/`](./code/), a copy of the Lesson 8 project plus a dep
 - [`.env.example`](./code/.env.example) — the config template (copy to `.env`,
   never commit the real one).
 - `src/` — `Escrow.sol` and `CampaignToken.sol` (ERC-20 pledges) from Lesson 8.
+
+Environment variables (see `.env.example`): `SEPOLIA_RPC_URL`, `ETHERSCAN_API_KEY`,
+`ESCROW_GOAL[_<chainid>]`, `ESCROW_DAYS[_<chainid>]`, and `TOKEN_<chainid>` (for
+example `TOKEN_11155111`). On anvil (31337) the script deploys a fresh
+`CampaignToken` and ignores `TOKEN_31337`. On every other chain `TOKEN_<chainid>`
+is required: the script reverts if it is missing.
 ## The flow (also in slides)
 
 ```mermaid

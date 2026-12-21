@@ -48,6 +48,10 @@ and assert on reverts — things impossible on a real chain."*
 - **Harness types.** Fake EVM with cheatcodes (fast, can simulate impossible
   states), EVM emulator tested by RPC (fast, only legal states), real testnet
   (slow, real delays). All are valuable.
+- **Test constants.** `GOAL = 10 ether` and `DEADLINE = 1_900_000_000` are
+  declared once in the test contract and passed to `new Escrow(GOAL, DEADLINE)`
+  in `setUp`, so every test, `vm.warp` and revert-data check reuses them. The
+  test file imports the free error too: `import {Escrow, SendFailed}`.
 - **Isolation.** `setUp()` re-runs before every test, so a fresh `Escrow` each
   time. No shared state, no order-dependence.
 - **`vm.prank(addr)`** sets `msg.sender` for the *next* call — this is how you
@@ -91,6 +95,7 @@ forge test --gas-report
 flowchart TD
   S[setUp: deploy fresh Escrow, beneficiary = pranked sender] --> H[Happy: pledge records + emits]
   S --> M[Happy: several pledges, alice & bob]
+  S --> W[Happy: sendToBeneficiary at goal pays beneficiary]
   S --> RF[Refund after deadline, others untouched]
   S --> R1[Revert: zero pledge]
   S --> R2[Revert: goal not reached]

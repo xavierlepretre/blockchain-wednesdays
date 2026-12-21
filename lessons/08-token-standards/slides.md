@@ -1136,22 +1136,24 @@ In `code/`
 code/
 ├── src/
 │   ├── Escrow.sol          # allowance version
-│   ├── Escrow.t.sol        # its tests
 │   ├── CampaignToken.sol   # our "stablecoin"
 │   ├── BackerBadge.sol     # ERC-721, shared by many escrows
 │   ├── BadgeEscrow.sol     # Escrow + badges
-│   └── BadgeEscrow.t.sol
+│   └── IBadgeEscrow.sol    # what the badge expects (ERC-165)
+├── test/
+│   ├── Escrow.t.sol        # Escrow tests (13)
+│   └── BadgeEscrow.t.sol   # badge tests (13)
 └── foundry.toml
 ```
 
 ```bash
 cd lessons/08-token-standards/code
 forge install OpenZeppelin/openzeppelin-contracts foundry-rs/forge-std
-forge test -vvv     # 22 tests pass
+forge test -vvv     # 26 tests pass
 ```
 
 <!--
-- Tests live in `src/` here on purpose, next to the contracts. `foundry.toml` sets `test = "src"`.
+- Sources in `src/`, tests in `test/`, the Foundry defaults. `foundry.toml` sets both.
 - Read the final `Escrow.sol` next to the Lesson 5 version. What stayed? Almost everything.
 - `solc = "0.8.34"`, `@openzeppelin` remapping are in `foundry.toml`.
 -->

@@ -71,11 +71,11 @@ A smart contract can be tested under various paradigms.
 pragma solidity ^0.8.34;
 
 import {Test} from "forge-std/Test.sol";
-import {Escrow} from "../src/Escrow.sol";
+import {Escrow, SendFailed} from "../src/Escrow.sol";
 ```
 ```solidity
 import {Test} from "forge-std/Test.sol";
-import {Escrow} from "../src/Escrow.sol";
+import {Escrow, SendFailed} from "../src/Escrow.sol";
 
 contract EscrowTest is Test {
     function setUp() public {
@@ -84,27 +84,31 @@ contract EscrowTest is Test {
 ```
 ```solidity
 import {Test} from "forge-std/Test.sol";
-import {Escrow} from "../src/Escrow.sol";
+import {Escrow, SendFailed} from "../src/Escrow.sol";
 
 contract EscrowTest is Test {
     Escrow escrow;
+    uint256 constant GOAL = 10 ether;
+    uint256 constant DEADLINE = 1_900_000_000;
 
     function setUp() public {
-        escrow = new Escrow(10 ether, 2791209136); // fresh before EVERY test
+        escrow = new Escrow(GOAL, DEADLINE); // fresh before EVERY test
     }
 }
 ```
 ```solidity
 import {Test} from "forge-std/Test.sol";
-import {Escrow} from "../src/Escrow.sol";
+import {Escrow, SendFailed} from "../src/Escrow.sol";
 
 contract EscrowTest is Test {
     Escrow escrow;
     address beneficiary = makeAddr("beneficiary");
+    uint256 constant GOAL = 10 ether;
+    uint256 constant DEADLINE = 1_900_000_000;
 
     function setUp() public {
         vm.prank(beneficiary);
-        escrow = new Escrow(10 ether, 2791209136);
+        escrow = new Escrow(GOAL, DEADLINE);
     }
 }
 ```
@@ -343,7 +347,7 @@ Custom error **with data**? Match it precisely:
 
 ```solidity
 vm.expectRevert(
-  abi.encodeWithSelector(Escrow.GoalNotReached.selector, 1 ether, 10 ether)
+  abi.encodeWithSelector(Escrow.GoalNotReached.selector, 1 ether, GOAL)
 );
 ```
 
@@ -730,11 +734,14 @@ hide: true
 
 ```mermaid
 flowchart TD
-  S[setUp: fresh Escrow as owner] --> H[pledge records + emits]
-  S --> W[withdraw at goal pays owner]
+  S[setUp: fresh Escrow, beneficiary = pranked sender] --> H[pledge records + emits]
+  S --> M[several pledges, alice & bob]
+  S --> W[sendToBeneficiary at goal pays beneficiary]
+  S --> RF[refund after deadline, others untouched]
   S --> R1[revert: zero pledge]
-  S --> R2[revert: not owner]
-  S --> R3[revert: before goal]
+  S --> R2[revert: goal not reached]
+  S --> R3[revert: refund send fails]
+  S --> RE[reentrancy attacker resisted]
   S --> F[fuzz: totals accumulate]
 ```
 

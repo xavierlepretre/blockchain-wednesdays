@@ -37,7 +37,7 @@ Each step changes `Escrow.sol` **and** its tests.
 | 2. Callback | ERC-1363 `transferAndCall` → `onTransferReceived` | Needs a non-standard token, callback surface |
 | 3. Allowance | `approve` + `transferFrom` via `SafeERC20` | Approval hygiene |
 
-Steps 1 and 2 are shown on the slides only. Step 3 is the code in `code/src/`.
+Steps 1 and 2 are shown on the slides only. Step 3 is the code in `code/src/`, with its tests in `code/test/`.
 
 ## Badge uniqueness options
 
@@ -64,7 +64,7 @@ Foundry project in [`code/`](./code/):
 ```bash
 cd code
 forge install OpenZeppelin/openzeppelin-contracts foundry-rs/forge-std
-forge test -vvv
+forge test -vvv     # 26 tests: 13 in Escrow.t.sol, 13 in BadgeEscrow.t.sol
 ```
 
 `refund()` now also requires the goal not to be reached, so a funded campaign cannot be refunded after a badge was claimed.
