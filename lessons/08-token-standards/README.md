@@ -20,6 +20,15 @@ Attendees can:
 - Share one badge contract across many escrows: allowlist the minters and derive the id from escrow and backer.
 - Use ERC-165 to check an interface, and explain why a self-declared answer cannot be trusted.
 
+## Why tokens
+Ether is volatile: a goal of `10 ether` is worth a different amount every week, so a campaign can close 30% down and leave the beneficiary short. We want a goal in something stable (USDC, DAI). But a token is not ETH: it is *another contract* tracking balances, with no `msg.value`. The Escrow has to talk to the token contract, which is what standards are for.
+## Plan
+1. What is an ERC (EIP vs ERC, standards you will meet, ERC-20, two ways to move tokens, decimals, don't roll your own).
+2. Escrow step 1 (naive), with its failure mode: stolen credit.
+3. Escrow step 2 (callback), and why not stop there.
+4. Escrow step 3 (allowance), its tests, and the allowance pitfalls.
+5. ERC-721: `BackerBadge`, `claimBadge`, two awards, options, many escrows, ERC-165.
+Each step changes `Escrow.sol` **and** its tests.
 ## Escrow, step by step
 
 | Step | Tokens come in via | Flaw |
@@ -46,10 +55,10 @@ Id `uint160(backer)` works for one campaign only. The final code shares one `Bac
 
 Foundry project in [`code/`](./code/):
 
-- [`src/Escrow.sol`](./code/src/Escrow.sol) and [`src/Escrow.t.sol`](./code/src/Escrow.t.sol) — final ERC-20 Escrow and tests.
+- [`src/Escrow.sol`](./code/src/Escrow.sol) and [`test/Escrow.t.sol`](./code/test/Escrow.t.sol) — final ERC-20 Escrow and tests.
 - [`src/CampaignToken.sol`](./code/src/CampaignToken.sol) — capped ERC-20 standing in for a stablecoin.
 - [`src/BackerBadge.sol`](./code/src/BackerBadge.sol) — ERC-721, id = hash of escrow and backer, escrow allowlist.
-- [`src/BadgeEscrow.sol`](./code/src/BadgeEscrow.sol) and [`src/BadgeEscrow.t.sol`](./code/src/BadgeEscrow.t.sol) — Escrow with `claimBadge()`.
+- [`src/BadgeEscrow.sol`](./code/src/BadgeEscrow.sol) and [`test/BadgeEscrow.t.sol`](./code/test/BadgeEscrow.t.sol) — Escrow with `claimBadge()`.
 - [`src/IBadgeEscrow.sol`](./code/src/IBadgeEscrow.sol) — the interface the badge expects. `BackerBadge.addEscrow` checks it with ERC-165 (catches mistakes, not attackers: the allowlist still decides who can mint).
 
 ```bash
@@ -60,6 +69,17 @@ forge test -vvv
 
 `refund()` now also requires the goal not to be reached, so a funded campaign cannot be refunded after a badge was claimed.
 
+## Hands-on
+1. Find a stablecoin token to use on Sepolia.
+2. Find a stablecoin faucet on Sepolia.
+3. Deploy the Escrow on Sepolia.
+4. Back your neighbour's escrow.
+## Take-home
+1. Run `forge test` in `code/`.
+2. For each test, name the step that introduced it.
+3. Add a **minimum pledge** to `claimBadge`. Write the test first.
+
+Stretch: implement option D (soulbound) and see which tests change; add `removeEscrow` to `BackerBadge` and consider what happens to badges already minted. Next lesson: deploy scripts, verification, and key safety.
 ## Common pitfalls
 
 - Forgetting `decimals` scaling.

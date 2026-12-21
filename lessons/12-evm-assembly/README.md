@@ -154,8 +154,9 @@ is the same machine, one layer down — reach for it deliberately, not by defaul
 
 ```mermaid
 flowchart TD
-  CD[calldata: selector + args] --> D{dispatcher}
+  CD[calldata: 4-byte selector + args] --> D{dispatcher}
   D -->|selector match| F[function body]
+  D -->|no match| R[REVERT]
   F --> ST[stack ops: PUSH/DUP/ADD]
   F --> MEM[memory: MLOAD/MSTORE]
   F --> STO[storage: SLOAD/SSTORE]

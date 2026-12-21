@@ -40,14 +40,14 @@ to earlier lessons.
 
 | Time    | Segment | Notes |
 | ------- | ------- | ----- |
-| 0:00–0:03 | How far you've come | From "what is a blockchain" to a shipped dApp. |
-| 0:03–0:20 | Capstone build | Guided work time; instructors circulate. |
-| 0:20–0:24 | The stack, end to end | The full diagram; every box maps to a lesson. |
+| 0:00–0:03 | How far you've come | Recap, ten lessons later: from "what even is a blockchain?" to a shipped dApp. |
+| 0:03–0:20 | Capstone build | Guided work time; instructors circulate. Contract, tests, verified deployment, minimal viem app, short demo. |
+| 0:20–0:24 | The stack, end to end | The full diagram; every box maps to a lesson. Two boxes not done yet: L2 and oracles. |
 | 0:24–0:38 | Ecosystem tour | Good-system properties, who is in control, trade-offs table, L2s/rollups, oracles, upgradeability. |
-| 0:38–0:47 | Advanced topics | MEV, ZK (what and use cases), account abstraction, MPC, formal verification. Short each; skip or trim to fit. |
-| 0:47–0:51 | Responsibility | Immutable, money-handling code; who gets hurt. |
-| 0:51–0:55 | Roadmap | Where to go next; read real code. |
-| 0:55–1:00 | Demos & wrap | A few quick attendee demos and the take-home. |
+| 0:38–0:41 | Responsibility | Immutable, money-handling code; who gets hurt. No joke slide. |
+| 0:41–0:50 | Advanced topics | MEV, ZK (what and use cases), account abstraction, MPC, formal verification. Short each; skip or trim to fit. |
+| 0:50–0:53 | Roadmap | Where to go next; read real code. Pick one. |
+| 0:53–1:00 | Demos & wrap | A few quick attendee demos (2–3 min each, adjust to the group) and the take-home. |
 
 ## Capstone brief
 
@@ -63,21 +63,26 @@ Combine the course's pieces into one coherent app. A good baseline:
 Strong attendees can extend: add the NFT badge, a withdrawal flow, or a live
 event feed.
 
-**Take-home:** pick one roadmap item, apply it to the capstone, and share the
-repo or Sepolia address with the group.
+**Demo:** short, live, on Sepolia. Ask each person what broke and what they
+would change first.
+
+**Take-home (optional):** pick **one** roadmap item, apply it to the capstone,
+and share the repo or Sepolia address with the group.
 
 ## Talking points
 
-- **The stack maps to the course.** Walk the diagram: SPA (L9) → wallet/RPC (L9)
-  → contract (L2–L8) → EVM (L1) → Ethereum, with L2 and oracles as the two new
-  boxes. This is the "full-stack literacy" payoff.
+- **The stack maps to the course.** Walk the diagram: viem app (L10) → wallet
+  (L2) and RPC node (L10) → your contract (L3–L9) → EVM (L2, L12) → Ethereum
+  L1, with L2s/rollups and oracles as the two new boxes. Ask the room to name the
+  lesson for each box. This is the "full-stack literacy" payoff.
 - **What makes a system good.** Seven properties to judge any chain, L2, or
   app, each with a way it breaks: data availability (data withholding),
   liveness (single sequencer down, Solana outages 2022), consistency (reorg
   double spend, Ethereum Classic 2020), scalability (CryptoKitties 2017).
 - **Who is in control.** Censorship resistance (Tornado Cash / OFAC-compliant
   blocks, 2022), decentralisation (Ronin bridge, 5 of 9 keys, ~$600M, 2022),
-  incentive alignment (sandwich attacks; Flashbots Protect as a defence).
+  incentive alignment (sandwich attacks; Flashbots Protect as a defence; relays
+  decide what gets in, so they matter for censorship too).
   Prompt: which would you give up for cheaper fees?
 - **Trade-offs table.** L1 vs a typical rollup on each property. Scalability is
   bought with weaker liveness and decentralisation, secured back by L1. Use it
@@ -116,7 +121,7 @@ repo or Sepolia address with the group.
   and states, not just tested ones. Tools: Certora Prover, Halmos, `solc`
   SMTChecker, hevm. The proof is only as good as the spec, and verified does not
   mean bug-free.
-- **Ethics / responsibility.** Adapt the online course's ethics module: you can
+- **Ethics / responsibility.** Slow down; no joke slide. Adapt the online course's ethics module: you can
   now deploy code that moves other people's money, permanently. Test, audit, be
   honest about risk, and design for the people who'd be hurt if it fails.
 - **Roadmap.** Deeper Solidity and gas work; security tooling (`slither`,
@@ -128,7 +133,7 @@ repo or Sepolia address with the group.
 
 ```mermaid
 flowchart LR
-  UI[viem SPA] --> W[Wallet]
+  UI[viem app] --> W[Wallet]
   UI --> RPC[RPC node]
   W --> C[Your contract]
   RPC --> C
