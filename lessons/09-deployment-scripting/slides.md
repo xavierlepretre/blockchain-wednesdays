@@ -1,4 +1,5 @@
 ---
+routerMode: hash
 theme: default
 title: "Lesson 9 — Deployment and scripting"
 info: |

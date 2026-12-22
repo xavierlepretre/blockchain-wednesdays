@@ -1,4 +1,5 @@
 ---
+routerMode: hash
 theme: default
 title: "Lesson 5 — Solidity deep dive"
 info: |

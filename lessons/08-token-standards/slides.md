@@ -1,4 +1,5 @@
 ---
+routerMode: hash
 theme: default
 title: "Lesson 8 — Token standards (ERC-20 / ERC-721)"
 info: |

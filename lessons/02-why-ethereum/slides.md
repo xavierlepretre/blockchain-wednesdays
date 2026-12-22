@@ -1,4 +1,5 @@
 ---
+routerMode: hash
 theme: default
 title: "Lesson 2 — What is Ethereum, and the mental model"
 info: |

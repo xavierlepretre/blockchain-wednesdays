@@ -1,4 +1,5 @@
 ---
+routerMode: hash
 theme: default
 title: "Lesson 10 — Minimal dApp front-end"
 info: |

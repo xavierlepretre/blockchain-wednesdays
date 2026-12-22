@@ -1,4 +1,5 @@
 ---
+routerMode: hash
 theme: default
 title: "Lesson 3 — Your first smart contract in Remix"
 info: |

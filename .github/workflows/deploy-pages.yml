@@ -1,0 +1,38 @@
+name: Deploy slides
+
+# Publishes to the gh-pages branch:
+#   main        -> /blockchain-wednesdays/main/
+#   tag <name>  -> /blockchain-wednesdays/<name>/
+# Previous versions stay in place (keep_files).
+# One-time setup: Settings > Pages > Source = "Deploy from a branch", branch gh-pages, folder /.
+on:
+  push:
+    branches: [main]
+    tags: ['*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Compute destination
+        run: echo "DEST=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_ENV"
+      - run: npm run build:site -- "/${{ github.event.repository.name }}/${DEST}/" site
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: site
+          destination_dir: ${{ env.DEST }}
+          keep_files: true

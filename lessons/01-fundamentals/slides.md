@@ -1,4 +1,5 @@
 ---
+routerMode: hash
 theme: default
 title: "Lesson 1 — Blockchain fundamentals: the building blocks"
 info: |

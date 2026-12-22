@@ -1,4 +1,5 @@
 ---
+routerMode: hash
 theme: default
 title: "Lesson 11 — Capstone, ecosystem & what's next"
 info: |

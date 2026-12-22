@@ -1,4 +1,5 @@
 ---
+routerMode: hash
 theme: default
 title: "Lesson 12 — EVM assembly & opcodes (bonus)"
 info: |
