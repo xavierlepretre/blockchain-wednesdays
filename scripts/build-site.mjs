@@ -1,15 +1,11 @@
 // Builds every lesson into <out>/<lesson-dir>/ and writes <out>/index.html.
-// Usage: node scripts/build-site.mjs <base> [outDir]
+// Usage: node scripts/build-site.mjs [base] [outDir]   (defaults: /blockchain-wednesdays/local/ and ./site)
 //   base:   public URL prefix of the site, e.g. /blockchain-wednesdays/main/
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { resolve, join } from 'node:path'
 
-const rawBase = process.argv[2]
-if (!rawBase) {
-  console.error('Usage: node scripts/build-site.mjs <base> [outDir]')
-  process.exit(1)
-}
+const rawBase = process.argv[2] ?? '/blockchain-wednesdays/local/'
 const base = '/' + rawBase.replace(/^\/+|\/+$/g, '') + '/'
 const out = resolve(process.argv[3] ?? 'site')
 const lessonsDir = resolve('lessons')
